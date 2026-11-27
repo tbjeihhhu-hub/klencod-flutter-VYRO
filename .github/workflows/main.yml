@@ -3,7 +3,8 @@ name: Build VYRO APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches:
+      - "**"
 
 permissions:
   contents: read
@@ -19,7 +20,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
           cache: gradle
 
       - name: Set up Flutter (stable)
