@@ -1,45 +1,17 @@
-# VYRO — Flutter short-video social app
+# VYRO — Flutter starter
 
-A Flutter Android UI prototype for VYRO, a short-video social platform.
+This is the first UI foundation for the VYRO short-video app.
 
-## Project details
-- Flutter app / Dart
-- Android application ID: `com.vyro.social`
-- Version: `1.0.0+1`
-- Android minimum SDK: 24
-- Java / Kotlin target: 17
-- Android target SDK: 35
+## Open in Klencod
+1. Create a new Flutter project named `vyro` (package: `com.vyro.app`).
+2. Replace `lib/main.dart` with the included `lib/main.dart`.
+3. Replace `pubspec.yaml` with the included `pubspec.yaml`.
+4. Run **Get dependencies**, then build/run the Android app.
 
-## Included
-- Dark neon UI with purple/cyan accents
-- Vertical demo video feed and story row
-- Like interaction and comments sheet
-- Discover screen with trending tags and creator cards
-- Inbox and profile mock screens
-- Create/upload bottom sheet
-- App icon and Android launcher resources
+## Current scope
+- Neon electric visual identity (purple, cyan, pink, dark space background).
+- Home/feed prototype, discovery, challenges, notifications, profile.
+- Bottom navigation and create menu.
 
-## Open and build
-Open this project root (the folder containing `pubspec.yaml`) in Flutter or Klencod IDE.
-
-```bash
-flutter clean
-flutter pub get
-flutter analyze
-flutter build apk --release
-```
-
-The release APK is generated at:
-
-`build/app/outputs/flutter-apk/app-release.apk`
-
-## Android build versions
-- Android Gradle Plugin: 8.11.1 (required by Flutter 3.47.2)
-- Gradle wrapper: 8.14
-- Java: 17
-
-## GitHub Actions
-The workflow at `.github/workflows/main.yml` runs on pushes to `main`/`master` and can also be started manually from the Actions tab. It installs Java 17 and Flutter stable, analyzes the project, builds the release APK, and uploads it as an artifact.
-
-## Prototype limitations
-This is a front-end demo. Login, real video playback/upload, camera/gallery integration, persistent profiles, real chat, backend storage, moderation, notifications, and a recommendation service are not connected yet. Demo interactions display local feedback only.
+## Important
+This is a UI starter, not a complete social network yet. Video upload/playback, accounts, backend, comments, likes, moderation, storage, notifications and admin tools need to be implemented and connected in later stages. No Firebase keys or credentials are included.

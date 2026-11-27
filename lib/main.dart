@@ -1,236 +1,389 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
-
-const Color ink = Color(0xFF070812);
-const Color purple = Color(0xFF9B45FF);
-const Color cyan = Color(0xFF19D9FF);
 
 void main() => runApp(const VyroApp());
 
+const Color bg = Color(0xFF080812);
+const Color panel = Color(0xFF151326);
+const Color purple = Color(0xFFB026FF);
+const Color cyan = Color(0xFF00E5FF);
+const Color pink = Color(0xFFFF24D6);
+
 class VyroApp extends StatelessWidget {
   const VyroApp({super.key});
+
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'VYRO',
-    theme: ThemeData.dark(useMaterial3: true).copyWith(
-      scaffoldBackgroundColor: ink,
-      colorScheme: ColorScheme.fromSeed(seedColor: purple, brightness: Brightness.dark),
-      textTheme: ThemeData.dark().textTheme.apply(fontFamily: 'Roboto'),
-    ),
-    home: const VyroHome(),
-  );
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'VYRO',
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: bg,
+        colorScheme: const ColorScheme.dark(
+          primary: purple,
+          secondary: cyan,
+          surface: panel,
+        ),
+        fontFamily: 'Roboto',
+        useMaterial3: true,
+      ),
+      home: const MainShell(),
+    );
+  }
 }
 
-class VyroHome extends StatefulWidget {
-  const VyroHome({super.key});
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
   @override
-  State<VyroHome> createState() => _VyroHomeState();
+  State<MainShell> createState() => _MainShellState();
 }
 
-class _VyroHomeState extends State<VyroHome> {
-  int tab = 0;
-  final Set<int> liked = {};
-  final List<String> creators = ['Luna Vibes', 'Zaid Creates', 'Mira Motion'];
-  final List<String> captions = [
-    'Chasing the colors of the night ✨ #vibes #vyro',
-    'One small idea. A whole new world. 🚀 #create',
-    'Make every second count 🌊 #cinematic',
+class _MainShellState extends State<MainShell> {
+  int selected = 0;
+  final pages = const [
+    FeedPage(),
+    DiscoverPage(),
+    ChallengesPage(),
+    InboxPage(),
+    ProfilePage(),
   ];
-  void toast(String message) => ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message), behavior: SnackBarBehavior.floating,
-      backgroundColor: const Color(0xFF242238)),
-  );
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      extendBody: true,
-      body: Stack(children: [
-        const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
-          gradient: RadialGradient(center: Alignment(-.8, -.9), radius: 1.2,
-            colors: [Color(0x332E1161), ink, ink]),
-        ))),
-        SafeArea(child: IndexedStack(index: tab, children: [
-          _feed(), _discover(), _inbox(), _profile(),
-        ])),
-      ]),
-      bottomNavigationBar: SafeArea(top: false, child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-        child: ClipRRect(borderRadius: BorderRadius.circular(28), child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: Container(height: 68, decoration: BoxDecoration(
-            color: const Color(0xCC151522),
-            border: Border.all(color: Colors.white.withOpacity(.13)),
-            borderRadius: BorderRadius.circular(28)),
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              _nav(Icons.play_circle_outline, 'Feed', 0),
-              _nav(Icons.explore_outlined, 'Discover', 1),
-              GestureDetector(onTap: _upload, child: Container(width: 48, height: 42,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(15),
-                  gradient: const LinearGradient(colors: [purple, cyan]),
-                  boxShadow: [BoxShadow(color: purple.withOpacity(.4), blurRadius: 16)]),
-                child: const Icon(Icons.add, size: 29, color: Colors.white))),
-              _nav(Icons.chat_bubble_outline, 'Inbox', 2),
-              _nav(Icons.person_outline, 'Profile', 3),
-            ]),
+      body: IndexedStack(index: selected, children: pages),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF0D0C19),
+          border: Border(top: BorderSide(color: purple.withOpacity(.28))),
+          boxShadow: [BoxShadow(color: purple.withOpacity(.10), blurRadius: 18)],
+        ),
+        child: SafeArea(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _nav(Icons.play_circle_outline, 'الرئيسية', 0),
+              _nav(Icons.explore_outlined, 'اكتشف', 1),
+              GestureDetector(
+                onTap: () => _showCreate(context),
+                child: Container(
+                  margin: const EdgeInsets.only(top: 7, bottom: 5),
+                  width: 48, height: 43,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [purple, cyan]),
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [BoxShadow(color: purple.withOpacity(.45), blurRadius: 15)],
+                  ),
+                  child: const Icon(Icons.add, color: Colors.white, size: 30),
+                ),
+              ),
+              _nav(Icons.emoji_events_outlined, 'التحديات', 2),
+              _nav(Icons.person_outline, 'حسابي', 4),
+            ],
           ),
-        )),
+        ),
+      ),
+    );
+  }
+
+  Widget _nav(IconData icon, String label, int index) {
+    final active = selected == index;
+    return InkWell(
+      onTap: () => setState(() => selected = index),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, color: active ? cyan : Colors.white54, size: 23),
+          const SizedBox(height: 3),
+          Text(label, style: TextStyle(fontSize: 10, color: active ? cyan : Colors.white54)),
+        ]),
+      ),
+    );
+  }
+
+  void _showCreate(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: panel,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => SafeArea(child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 42, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(5))),
+          const SizedBox(height: 20),
+          const Text('ابدأ إبداعك على VYRO', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 18),
+          _actionTile(Icons.video_library_outlined, 'رفع مقطع', 'شارك فيديو من جهازك'),
+          _actionTile(Icons.bolt, 'ابدأ تحدياً', 'أنشئ تحدياً للمجتمع'),
+          _actionTile(Icons.auto_awesome, 'قصة تفاعلية', 'خلّي المشاهد يختار النهاية'),
+          const SizedBox(height: 8),
+        ]),
       )),
     );
   }
 
-  Widget _nav(IconData icon, String label, int index) => InkWell(
-    onTap: () => setState(() => tab = index),
-    child: SizedBox(width: 54, child: Column(mainAxisAlignment: MainAxisAlignment.center,
-      children: [Icon(icon, size: 22, color: tab == index ? cyan : Colors.white60),
-        const SizedBox(height: 4), Text(label, style: TextStyle(fontSize: 10,
-          color: tab == index ? Colors.white : Colors.white54))]),
-    ),
+  Widget _actionTile(IconData icon, String title, String subtitle) => ListTile(
+    leading: Icon(icon, color: cyan),
+    title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+    subtitle: Text(subtitle, style: const TextStyle(color: Colors.white54)),
+    onTap: () => Navigator.pop(context),
   );
+}
 
-  Widget _feed() => Column(children: [
-    Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 10), child: Row(children: [
-      const Text('VYRO', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900,
-        letterSpacing: 3, color: Colors.white)),
-      const SizedBox(width: 7), const Icon(Icons.bolt, color: cyan, size: 20),
+class FeedPage extends StatelessWidget {
+  const FeedPage({super.key});
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+    Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [Color(0xFF211044), Color(0xFF090914), Color(0xFF101B32)]),
+      ),
+      child: CustomPaint(painter: GlowPainter()),
+    ),
+    SafeArea(child: Column(children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        child: Row(children: [
+          const Text('VYR', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900, letterSpacing: 2)),
+          const Text('O', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: cyan, letterSpacing: 2)),
+          const Spacer(),
+          _topTab('لك', true), const SizedBox(width: 18), _topTab('متابعة', false),
+          const SizedBox(width: 15), const Icon(Icons.search, color: Colors.white, size: 25),
+        ]),
+      ),
       const Spacer(),
-      _glassIcon(Icons.search, () => setState(() => tab = 1)),
-      const SizedBox(width: 10), _glassIcon(Icons.notifications_none, () => toast('You are all caught up!')),
+      Container(
+        margin: const EdgeInsets.symmetric(horizontal: 22),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(.30),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: cyan.withOpacity(.35)),
+          boxShadow: [BoxShadow(color: purple.withOpacity(.20), blurRadius: 25)],
+        ),
+        child: Column(children: [
+          const Icon(Icons.play_circle_fill, size: 76, color: cyan),
+          const SizedBox(height: 12),
+          const Text('مساحة الفيديو بانتظار إبداعك', textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          const Text('هنا تظهر المقاطع القصيرة بعد ربط التطبيق بمصدر الفيديوهات.',
+            textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, height: 1.5)),
+          const SizedBox(height: 15),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 10),
+            decoration: BoxDecoration(gradient: const LinearGradient(colors: [purple, Color(0xFF6428FF)]), borderRadius: BorderRadius.circular(30)),
+            child: const Text('اكتشف عالم VYRO', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ]),
+      ),
+      const Spacer(),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 22),
+        child: Row(children: [
+          const CircleAvatar(backgroundColor: purple, child: Icon(Icons.person, color: Colors.white)),
+          const SizedBox(width: 10),
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('@vyro_creator', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('أول خطوة بعالمك الجديد ✨', style: TextStyle(color: Colors.white70, fontSize: 12)),
+          ])),
+          _sideAction(Icons.favorite_border, '0'),
+          _sideAction(Icons.mode_comment_outlined, '0'),
+          _sideAction(Icons.share_outlined, ''),
+        ]),
+      ),
     ])),
-    SizedBox(height: 76, child: ListView(scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 15), children: [
-        _story('Your story', true, 0), _story('Luna', false, 1),
-        _story('Zaid', false, 2), _story('Mira', false, 3), _story('Nova', false, 4),
-      ])),
-    Expanded(child: PageView.builder(itemCount: 3, scrollDirection: Axis.vertical,
-      itemBuilder: (context, index) => _videoCard(index))),
   ]);
+}
 
-  Widget _story(String name, bool own, int i) => GestureDetector(
-    onTap: () => toast(own ? 'Create your story' : '$name story'),
-    child: Container(width: 62, margin: const EdgeInsets.only(right: 12),
-      child: Column(children: [Container(width: 49, height: 49, padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors:
-          own ? [Colors.white24, Colors.white24] : [purple, cyan])),
-        child: Container(decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF242137)),
-          child: Center(child: own ? const Icon(Icons.add, color: Colors.white) : Text(name[0],
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 19))))),
-        const SizedBox(height: 4), Text(name, maxLines: 1, style: const TextStyle(fontSize: 10, color: Colors.white70))]),
-    ),
+Widget _topTab(String text, bool active) => Column(children: [
+  Text(text, style: TextStyle(fontWeight: FontWeight.bold, color: active ? Colors.white : Colors.white60)),
+  const SizedBox(height: 5),
+  if (active) Container(width: 22, height: 3, decoration: BoxDecoration(color: cyan, borderRadius: BorderRadius.circular(5))),
+]);
+
+Widget _sideAction(IconData icon, String count) => Padding(
+  padding: const EdgeInsets.only(left: 15),
+  child: Column(children: [Icon(icon, size: 23), if (count.isNotEmpty) Text(count, style: const TextStyle(fontSize: 11))]),
+);
+
+class DiscoverPage extends StatelessWidget {
+  const DiscoverPage({super.key});
+  @override
+  Widget build(BuildContext context) => PageFrame(
+    title: 'اكتشف VYRO',
+    subtitle: 'مساحات جديدة، أفكار ومقاطع تستحق المشاهدة',
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SearchBox(),
+      const SizedBox(height: 22),
+      const Text('التصنيفات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 12),
+      Wrap(spacing: 9, runSpacing: 9, children: [
+        'ترند', 'ضحك', 'موسيقى', 'ألعاب', 'رياضة', 'تعليم', 'تقنية', 'فن'
+      ].map((e) => NeonChip(label: e)).toList()),
+      const SizedBox(height: 26),
+      const Text('مساحات VYRO', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 12),
+      const FeatureCard(icon: Icons.bolt, title: 'VYRO Pulse', desc: 'اكتشف محتوى يناسب مزاجك', color: cyan),
+      const FeatureCard(icon: Icons.account_tree_outlined, title: 'Story Path', desc: 'قصص تفاعلية تختار مسارها', color: purple),
+      const FeatureCard(icon: Icons.auto_awesome, title: 'Remix', desc: 'رد على المقاطع بإبداعك', color: pink),
+    ]),
   );
+}
 
-  Widget _videoCard(int index) => Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
-    child: ClipRRect(borderRadius: BorderRadius.circular(26), child: Stack(fit: StackFit.expand, children: [
-      Container(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft,
-        end: Alignment.bottomRight, colors: [
-          [const Color(0xFF24134A), const Color(0xFF0B2038)],
-          [const Color(0xFF15284A), const Color(0xFF32134D)],
-          [const Color(0xFF092D3A), const Color(0xFF2D164A)],
-        ][index])),
-        child: CustomPaint(painter: GlowPainter(index))),
-      Positioned(top: 22, left: 20, child: _glassPill(index == 0 ? 'For you' : 'Trending')),
-      Positioned(right: 12, bottom: 22, child: Column(children: [
-        _action(Icons.favorite, liked.contains(index) ? Colors.pinkAccent : Colors.white,
-          liked.contains(index) ? 'Liked' : '${12 + index * 7}K', () => setState(() {
-            liked.contains(index) ? liked.remove(index) : liked.add(index);
-          })),
-        const SizedBox(height: 18), _action(Icons.mode_comment_outlined, Colors.white, '248', () => _comments()),
-        const SizedBox(height: 18), _action(Icons.send_outlined, Colors.white, 'Share', () => toast('Share video')),
-        const SizedBox(height: 18), _action(Icons.more_horiz, Colors.white, '', () => toast('More options')),
-      ])),
-      Positioned(left: 18, right: 82, bottom: 20, child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-        children: [Row(children: [CircleAvatar(radius: 17, backgroundColor: purple,
-          child: Text(creators[index][0])), const SizedBox(width: 9),
-          Text('@${creators[index].toLowerCase().replaceAll(' ', '')}', style: const TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(width: 9), _glassPill('Follow')]),
-          const SizedBox(height: 12), Text(captions[index], style: const TextStyle(fontSize: 13, height: 1.4)),
-          const SizedBox(height: 10), const Row(children: [Icon(Icons.music_note, size: 14), SizedBox(width: 5),
-            Text('VYRO original sound', style: TextStyle(fontSize: 11, color: Colors.white70))]),
-        ])),
-      Positioned(top: 0, left: 0, right: 0, child: Container(height: 90,
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter,
-          end: Alignment.bottomCenter, colors: [Color(0x66000000), Colors.transparent])))),
-    ])),
+class ChallengesPage extends StatelessWidget {
+  const ChallengesPage({super.key});
+  @override
+  Widget build(BuildContext context) => PageFrame(
+    title: 'ساحة التحديات',
+    subtitle: 'شارك، ابتكر، وخلي بصمتك',
+    child: Column(children: const [
+      SizedBox(height: 8),
+      FeatureCard(icon: Icons.emoji_events, title: 'تحدي الإبداع', desc: 'شارك بمقطع من صنعك ونافس المجتمع', color: Color(0xFFFFD54F)),
+      FeatureCard(icon: Icons.music_note, title: 'تحدي الإيقاع', desc: 'حوّل إيقاعاً إلى فكرة فيديو', color: pink),
+      FeatureCard(icon: Icons.movie_creation_outlined, title: 'تحدي القصة', desc: 'ابدأ قصة ودع الآخرين يكملونها', color: cyan),
+    ]),
   );
+}
 
-  Widget _glassIcon(IconData icon, VoidCallback action) => InkWell(onTap: action,
-    borderRadius: BorderRadius.circular(18), child: Container(width: 42, height: 42,
-      decoration: BoxDecoration(color: Colors.white.withOpacity(.07), borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(.12))), child: Icon(icon, color: Colors.white)));
+class InboxPage extends StatelessWidget {
+  const InboxPage({super.key});
+  @override
+  Widget build(BuildContext context) => const PageFrame(
+    title: 'الإشعارات',
+    subtitle: 'كل جديد يخص نشاطك يظهر هنا',
+    child: EmptyState(icon: Icons.notifications_none, title: 'ماكو إشعارات حالياً', desc: 'راح توصلك التفاعلات والتنبيهات هنا بعد تفعيل الحسابات.'),
+  );
+}
 
-  Widget _glassPill(String text) => Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-    decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(30),
-      border: Border.all(color: Colors.white.withOpacity(.2))),
-    child: Text(text, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)));
+class ProfilePage extends StatelessWidget {
+  const ProfilePage({super.key});
+  @override
+  Widget build(BuildContext context) => PageFrame(
+    title: 'ملفي الشخصي',
+    subtitle: 'مساحتك حتى تعرض إبداعك',
+    child: Column(children: [
+      const SizedBox(height: 15),
+      Container(
+        padding: const EdgeInsets.all(3),
+        decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [purple, cyan, pink])),
+        child: const CircleAvatar(radius: 48, backgroundColor: panel, child: Icon(Icons.person, size: 48, color: Colors.white)),
+      ),
+      const SizedBox(height: 12),
+      const Text('مستخدم VYRO', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+      const Text('@your_username', style: TextStyle(color: Colors.white54)),
+      const SizedBox(height: 20),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: const [
+        StatBox(value: '0', label: 'المقاطع'),
+        StatBox(value: '0', label: 'المتابعون'),
+        StatBox(value: '0', label: 'الإعجابات'),
+      ]),
+      const SizedBox(height: 25),
+      const EmptyState(icon: Icons.video_collection_outlined, title: 'ما نشرت أي مقطع بعد', desc: 'أول فيديو إلك راح يكون بداية رحلتك على VYRO.'),
+    ]),
+  );
+}
 
-  Widget _action(IconData icon, Color color, String label, VoidCallback action) =>
-    GestureDetector(onTap: action, child: Column(children: [
-      ClipRRect(borderRadius: BorderRadius.circular(19), child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12), child: Container(width: 43, height: 43,
-          decoration: BoxDecoration(color: Colors.white.withOpacity(.13), shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withOpacity(.18))), child: Icon(icon, color: color, size: 23)))),
-      if (label.isNotEmpty) ...[const SizedBox(height: 5), Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600))]
-    ]));
-
-  Widget _discover() => Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 100), child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-    children: [const Text('Discover', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 18), TextField(onSubmitted: (_) => toast('Search coming soon'),
-        decoration: InputDecoration(hintText: 'Search creators, sounds, tags', prefixIcon: const Icon(Icons.search),
-          filled: true, fillColor: Colors.white.withOpacity(.06), border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none))),
-      const SizedBox(height: 22), const Text('Trending topics', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 12), Wrap(spacing: 9, runSpacing: 9, children: ['#VYROChallenge', '#NightVibes', '#CreatorLife', '#AIArt', '#Travel'].map((e) => ActionChip(label: Text(e), onPressed: () => toast('Explore $e'), backgroundColor: const Color(0xFF211A38))).toList()),
-      const SizedBox(height: 26), const Text('Popular creators', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 12), ...creators.map((n) => ListTile(contentPadding: EdgeInsets.zero, leading: CircleAvatar(backgroundColor: purple, child: Text(n[0])), title: Text(n), subtitle: const Text('Video creator • VYRO'), trailing: _glassPill('Follow'), onTap: () => toast('Opened $n profile'))),
-    ]));
-
-  Widget _inbox() => Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 100), child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-    children: [const Text('Inbox', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800)), const SizedBox(height: 20),
-      ...creators.map((n) => ListTile(leading: CircleAvatar(backgroundColor: cyan.withOpacity(.2), child: Text(n[0], style: const TextStyle(color: cyan))), title: Text(n), subtitle: const Text('Tap to open conversation'), trailing: const Icon(Icons.chevron_right), onTap: () => toast('Chat with $n'))),
-      const Spacer(), const Center(child: Text('Your conversations live here', style: TextStyle(color: Colors.white54))), const Spacer() ]));
-
-  Widget _profile() => Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 100), child: Column(children: [
-    Row(children: [const Text('Profile', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800)), const Spacer(), _glassIcon(Icons.settings_outlined, () => toast('Settings'))]),
-    const SizedBox(height: 30), const CircleAvatar(radius: 44, backgroundColor: Color(0xFF2B1C4B), child: Icon(Icons.person, size: 48, color: cyan)),
-    const SizedBox(height: 12), const Text('VYRO Creator', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)), const Text('@yourvyro', style: TextStyle(color: Colors.white54)),
-    const SizedBox(height: 20), Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [ _stat('0', 'Following'), _stat('0', 'Followers'), _stat('0', 'Likes')]),
-    const SizedBox(height: 20), SizedBox(width: double.infinity, child: OutlinedButton(onPressed: () => toast('Edit profile'), child: const Text('Edit profile'))),
-    const SizedBox(height: 25), const Row(children: [Icon(Icons.grid_on_outlined), SizedBox(width: 10), Text('Your videos', style: TextStyle(fontWeight: FontWeight.bold))]),
-    const SizedBox(height: 15), const Expanded(child: Center(child: Text('Your videos will appear here', style: TextStyle(color: Colors.white54)))),
+class PageFrame extends StatelessWidget {
+  final String title, subtitle;
+  final Widget child;
+  const PageFrame({super.key, required this.title, required this.subtitle, required this.child});
+  @override
+  Widget build(BuildContext context) => SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
+    const SizedBox(height: 10),
+    Text(title, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 6),
+    Text(subtitle, style: const TextStyle(color: Colors.white60)),
+    const SizedBox(height: 22),
+    child,
   ]));
+}
 
-  static Widget _stat(String value, String label) => Column(children: [Text(value, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)), Text(label, style: const TextStyle(color: Colors.white54, fontSize: 12))]);
+class SearchBox extends StatelessWidget {
+  const SearchBox({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 15),
+    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(15), border: Border.all(color: cyan.withOpacity(.3))),
+    child: const TextField(decoration: InputDecoration(border: InputBorder.none, hintText: 'ابحث عن مقاطع أو مبدعين...', prefixIcon: Icon(Icons.search, color: cyan))),
+  );
+}
 
-  void _upload() => showModalBottomSheet(context: context, backgroundColor: const Color(0xFF171626),
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-    builder: (context) => Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
-      const Text('Create on VYRO', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)), const SizedBox(height: 18),
-      ListTile(leading: const Icon(Icons.videocam, color: cyan), title: const Text('Record a video'), onTap: () { Navigator.pop(context); toast('Camera integration will be added next'); }),
-      ListTile(leading: const Icon(Icons.upload_file, color: purple), title: const Text('Upload from gallery'), onTap: () { Navigator.pop(context); toast('Gallery picker will be added next'); }),
-    ])));
+class NeonChip extends StatelessWidget {
+  final String label;
+  const NeonChip({super.key, required this.label});
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 10),
+    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(25), border: Border.all(color: purple.withOpacity(.55))),
+    child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+  );
+}
 
-  void _comments() => showModalBottomSheet(context: context, isScrollControlled: true,
-    backgroundColor: const Color(0xFF171626), shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-    builder: (context) => Padding(padding: EdgeInsets.fromLTRB(20, 24, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [const Text('Comments', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 20), const Text('Be the first to start the conversation.', style: TextStyle(color: Colors.white54)),
-        const SizedBox(height: 20), TextField decoration: InputDecoration(hintText: 'Add a comment...', suffixIcon: IconButton(icon: const Icon(Icons.send, color: cyan), onPressed: () { Navigator.pop(context); toast('Comment posted (demo)'); }), filled: true, fillColor: Colors.white.withOpacity(.06), border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none)))])));
+class FeatureCard extends StatelessWidget {
+  final IconData icon;
+  final String title, desc;
+  final Color color;
+  const FeatureCard({super.key, required this.icon, required this.title, required this.desc, required this.color});
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18), border: Border.all(color: color.withOpacity(.4)),
+      boxShadow: [BoxShadow(color: color.withOpacity(.08), blurRadius: 16)]),
+    child: Row(children: [
+      Container(width: 48, height: 48, decoration: BoxDecoration(color: color.withOpacity(.13), borderRadius: BorderRadius.circular(14)),
+        child: Icon(icon, color: color, size: 26)),
+      const SizedBox(width: 14),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        const SizedBox(height: 4),
+        Text(desc, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+      ])),
+      Icon(Icons.arrow_forward_ios, color: color, size: 15),
+    ]),
+  );
+}
+
+class EmptyState extends StatelessWidget {
+  final IconData icon;
+  final String title, desc;
+  const EmptyState({super.key, required this.icon, required this.title, required this.desc});
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity, padding: const EdgeInsets.all(22),
+    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(20), border: Border.all(color: purple.withOpacity(.25))),
+    child: Column(children: [
+      Icon(icon, color: cyan, size: 42),
+      const SizedBox(height: 10),
+      Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+      const SizedBox(height: 6),
+      Text(desc, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, height: 1.5)),
+    ]),
+  );
+}
+
+class StatBox extends StatelessWidget {
+  final String value, label;
+  const StatBox({super.key, required this.value, required this.label});
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: cyan)),
+    Text(label, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+  ]);
 }
 
 class GlowPainter extends CustomPainter {
-  final int index;
-  GlowPainter(this.index);
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()..maskFilter = const MaskFilter.blur(BlurStyle.normal, 38);
-    p.color = (index.isEven ? purple : cyan).withOpacity(.22);
-    canvas.drawCircle(Offset(size.width * .72, size.height * .27), size.width * .28, p);
-    p.color = (index.isEven ? cyan : purple).withOpacity(.16);
-    canvas.drawCircle(Offset(size.width * .25, size.height * .65), size.width * .24, p);
-    final line = Paint()..color = Colors.white.withOpacity(.035)..strokeWidth = 1;
-    for (double x = 0; x < size.width; x += 35) canvas.drawLine(Offset(x, 0), Offset(x, size.height), line);
-    for (double y = 0; y < size.height; y += 35) canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
+    final p = Paint()..shader = RadialGradient(colors: [purple.withOpacity(.22), Colors.transparent]).createShader(
+      Rect.fromCircle(center: Offset(size.width * .18, size.height * .2), radius: size.width * .7));
+    canvas.drawRect(Offset.zero & size, p);
+    final p2 = Paint()..shader = RadialGradient(colors: [cyan.withOpacity(.13), Colors.transparent]).createShader(
+      Rect.fromCircle(center: Offset(size.width * .9, size.height * .75), radius: size.width * .6));
+    canvas.drawRect(Offset.zero & size, p2);
   }
   @override
-  bool shouldRepaint(covariant GlowPainter oldDelegate) => oldDelegate.index != index;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
