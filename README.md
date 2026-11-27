@@ -1,26 +1,45 @@
-# VYRO — Flutter social video app starter
+# VYRO — Flutter short-video social app
 
-**App name:** VYRO  
-**Android application ID:** `com.vyro.social`  
-**Version:** `1.0.0+1`  
-**Target:** Android API 35 (Android 15)
+A Flutter Android UI prototype for VYRO, a short-video social platform.
 
-## Included in this starter
-- Dark neon theme: charcoal, electric purple and cyan
-- Glassmorphism buttons and bottom navigation
-- Vertical swipe video-feed prototype with sample content
-- Stories row, likes, comments sheet, share action
-- Discover/search screen, inbox mock screen, profile screen
-- Create/upload action sheet (camera/gallery integration marked as next step)
-- App icon artwork in `assets/vyro_icon.png`
+## Project details
+- Flutter app / Dart
+- Android application ID: `com.vyro.social`
+- Version: `1.0.0+1`
+- Android minimum SDK: 24
+- Java / Kotlin target: 17
+- Android target SDK: 35
 
-## Import in Klencod IDE
-1. Download and extract this ZIP if Klencod asks for a ZIP archive, or choose **Import Project → ZIP** in Klencod IDE 1.3.
-2. Open the project folder named `vyro_project`.
-3. Run Flutter Pub Get / Get Dependencies.
-4. Build APK.
+## Included
+- Dark neon UI with purple/cyan accents
+- Vertical demo video feed and story row
+- Like interaction and comments sheet
+- Discover screen with trending tags and creator cards
+- Inbox and profile mock screens
+- Create/upload bottom sheet
+- App icon and Android launcher resources
 
-If the IDE requires a generated Android platform folder, create a new Flutter project in Klencod with the same package ID and copy `lib/`, `assets/`, and `pubspec.yaml` from this project into it.
+## Open and build
+Open this project root (the folder containing `pubspec.yaml`) in Flutter or Klencod IDE.
 
-## Important
-This is a functional UI prototype with local demo interactions. A production social network still needs backend authentication, video storage/transcoding/CDN, real camera and gallery upload, moderation/reporting, notifications, chat service, recommendation system, privacy policy, and monetization integration. No user data is sent anywhere by this starter.
+```bash
+flutter clean
+flutter pub get
+flutter analyze
+flutter build apk --release
+```
+
+The release APK is generated at:
+
+`build/app/outputs/flutter-apk/app-release.apk`
+
+## Android build versions
+- Android Gradle Plugin: 8.11.1 (required by Flutter 3.47.2)
+- Gradle wrapper: 8.14
+- Java: 17
+
+## GitHub Actions
+The workflow at `.github/workflows/main.yml` runs on pushes to `main`/`master` and can also be started manually from the Actions tab. It installs Java 17 and Flutter stable, analyzes the project, builds the release APK, and uploads it as an artifact.
+
+## Prototype limitations
+This is a front-end demo. Login, real video playback/upload, camera/gallery integration, persistent profiles, real chat, backend storage, moderation, notifications, and a recommendation service are not connected yet. Demo interactions display local feedback only.
