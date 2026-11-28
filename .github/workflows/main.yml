@@ -1,3 +1,4 @@
+
 name: Build Flutter APK
 
 on:
@@ -11,6 +12,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
+
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -43,6 +45,23 @@ jobs:
 
       - name: Build APK
         run: flutter build apk --release
+
+      - name: Verify APK
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+
+          echo "=== APK FILE ==="
+          ls -lh "$APK"
+
+          echo "=== APK SIGNATURE ==="
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+
+          echo "=== APK PACKAGE INFO ==="
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | head -n 12
+
+          echo "=== APK INTEGRITY ==="
+          unzip -t "$APK" | tail -n 2
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
