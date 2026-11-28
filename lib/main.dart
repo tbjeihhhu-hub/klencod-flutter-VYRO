@@ -1,13 +1,16 @@
 
 import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const supabaseUrl = 'https://bmmlcnsxtqxktfgbaxbj.supabase.co';
-const supabaseAnonKey = 'sb_publishable_6vyJr3nh37CjSzfjkKytOA_iD4UhYu6';
+const supabaseAnonKey =
+    'sb_publishable_6vyJr3nh37CjSzfjkKytOA_iD4UhYu6';
 const bucketName = 'vyro-videos';
 
 const ownerName = 'علاوي ال حمادي';
@@ -19,6 +22,186 @@ const Color purple = Color(0xFF8B5CF6);
 const Color cyan = Color(0xFF22D3EE);
 
 final supabase = Supabase.instance.client;
+
+enum VyroMessageType { success, error, info }
+
+Future<void> showVyroMessage(
+  BuildContext context, {
+  required String title,
+  required String message,
+  VyroMessageType type = VyroMessageType.info,
+  String buttonText = 'حسناً',
+}) async {
+  if (!context.mounted) return;
+
+  final Color color;
+  final IconData icon;
+
+  switch (type) {
+    case VyroMessageType.success:
+      color = const Color(0xFF35D49A);
+      icon = Icons.check_circle_rounded;
+      break;
+    case VyroMessageType.error:
+      color = const Color(0xFFFF5B75);
+      icon = Icons.error_rounded;
+      break;
+    case VyroMessageType.info:
+      color = cyan;
+      icon = Icons.info_rounded;
+      break;
+  }
+
+  await showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) {
+      return Dialog(
+        backgroundColor: const Color(0xFF171727),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(26),
+          side: BorderSide(color: color.withOpacity(0.35)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.13),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: color, size: 38),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 14,
+                  height: 1.6,
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: color,
+                    foregroundColor: bg,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(
+                    buttonText,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+Future<bool> showVyroConfirm(
+  BuildContext context, {
+  required String title,
+  required String message,
+  String confirmText = 'تأكيد',
+  String cancelText = 'إلغاء',
+}) async {
+  if (!context.mounted) return false;
+
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) {
+      return Dialog(
+        backgroundColor: const Color(0xFF171727),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(23),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.help_outline_rounded,
+                color: purple,
+                size: 48,
+              ),
+              const SizedBox(height: 15),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white70,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () =>
+                          Navigator.pop(dialogContext, false),
+                      child: Text(cancelText),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: purple,
+                      ),
+                      onPressed: () =>
+                          Navigator.pop(dialogContext, true),
+                      child: Text(confirmText),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+
+  return result ?? false;
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -53,7 +236,6 @@ class VyroApp extends StatelessWidget {
   }
 }
 
-// الزائر يدخل للتطبيق مباشرة
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
@@ -63,7 +245,7 @@ class AuthGate extends StatelessWidget {
   }
 }
 
-// واجهة تسجيل الدخول وإنشاء الحساب
+// تسجيل الدخول وإنشاء الحساب
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
 
@@ -77,20 +259,29 @@ class _AuthPageState extends State<AuthPage> {
 
   bool register = false;
   bool busy = false;
-  String? error;
-  String? success;
 
   Future<void> submit() async {
     if (email.text.trim().isEmpty || password.text.isEmpty) {
-      setState(() => error = 'يرجى إدخال البريد الإلكتروني وكلمة المرور');
+      await showVyroMessage(
+        context,
+        title: 'بيانات ناقصة',
+        message: 'يرجى إدخال البريد الإلكتروني وكلمة المرور.',
+        type: VyroMessageType.error,
+      );
       return;
     }
 
-    setState(() {
-      busy = true;
-      error = null;
-      success = null;
-    });
+    if (password.text.length < 6) {
+      await showVyroMessage(
+        context,
+        title: 'كلمة المرور قصيرة',
+        message: 'يجب أن تكون كلمة المرور 6 أحرف على الأقل.',
+        type: VyroMessageType.error,
+      );
+      return;
+    }
+
+    setState(() => busy = true);
 
     try {
       if (register) {
@@ -99,12 +290,18 @@ class _AuthPageState extends State<AuthPage> {
           password: password.text,
         );
 
+        if (!mounted) return;
+
         if (result.session != null) {
-          if (mounted) Navigator.pop(context);
+          Navigator.pop(context);
         } else {
-          setState(() {
-            success = 'تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيد الحساب.';
-          });
+          await showVyroMessage(
+            context,
+            title: 'تم إنشاء الحساب',
+            message:
+                'أرسلنا رسالة تأكيد إلى بريدك الإلكتروني. تحقق من بريدك لإكمال التسجيل.',
+            type: VyroMessageType.success,
+          );
         }
       } else {
         await supabase.auth.signInWithPassword(
@@ -115,9 +312,23 @@ class _AuthPageState extends State<AuthPage> {
         if (mounted) Navigator.pop(context);
       }
     } on AuthException catch (e) {
-      setState(() => error = e.message);
+      if (mounted) {
+        await showVyroMessage(
+          context,
+          title: 'تعذر إكمال العملية',
+          message: e.message,
+          type: VyroMessageType.error,
+        );
+      }
     } catch (e) {
-      setState(() => error = 'تعذر إكمال العملية: $e');
+      if (mounted) {
+        await showVyroMessage(
+          context,
+          title: 'حدث خطأ',
+          message: 'تعذر إكمال العملية. حاول مرة أخرى.',
+          type: VyroMessageType.error,
+        );
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -141,7 +352,6 @@ class _AuthPageState extends State<AuthPage> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(26),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Text(
                 'VYRO',
@@ -153,7 +363,9 @@ class _AuthPageState extends State<AuthPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                register ? 'أنشئ حسابك وابدأ المشاركة' : 'أهلاً بعودتك إلى VYRO',
+                register
+                    ? 'أنشئ حسابك وابدأ المشاركة'
+                    : 'أهلاً بعودتك إلى VYRO',
                 style: const TextStyle(color: Colors.white70),
               ),
               const SizedBox(height: 30),
@@ -162,6 +374,7 @@ class _AuthPageState extends State<AuthPage> {
                 keyboardType: TextInputType.emailAddress,
                 decoration: const InputDecoration(
                   labelText: 'البريد الإلكتروني',
+                  prefixIcon: Icon(Icons.email_outlined),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -171,27 +384,10 @@ class _AuthPageState extends State<AuthPage> {
                 obscureText: true,
                 decoration: const InputDecoration(
                   labelText: 'كلمة المرور',
+                  prefixIcon: Icon(Icons.lock_outline),
                   border: OutlineInputBorder(),
                 ),
               ),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    error!,
-                    style: const TextStyle(color: Colors.redAccent),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              if (success != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    success!,
-                    style: const TextStyle(color: cyan),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
@@ -209,13 +405,7 @@ class _AuthPageState extends State<AuthPage> {
               TextButton(
                 onPressed: busy
                     ? null
-                    : () {
-                        setState(() {
-                          register = !register;
-                          error = null;
-                          success = null;
-                        });
-                      },
+                    : () => setState(() => register = !register),
                 child: Text(
                   register
                       ? 'لديك حساب؟ سجل الدخول'
@@ -230,6 +420,7 @@ class _AuthPageState extends State<AuthPage> {
   }
 }
 
+// الصفحة الرئيسية والتنقل
 class VyroHome extends StatefulWidget {
   const VyroHome({super.key});
 
@@ -239,6 +430,10 @@ class VyroHome extends StatefulWidget {
 
 class _VyroHomeState extends State<VyroHome> {
   int tab = 0;
+  int feedIndex = 0;
+
+  final List<int> tabHistory = [];
+
   bool loading = true;
   bool uploading = false;
 
@@ -249,6 +444,39 @@ class _VyroHomeState extends State<VyroHome> {
   void initState() {
     super.initState();
     loadVideos();
+  }
+
+  void goToTab(int index) {
+    if (index == tab) return;
+
+    setState(() {
+      tabHistory.add(tab);
+      tab = index;
+    });
+  }
+
+  Future<bool> handleBack() async {
+    if (tabHistory.isNotEmpty) {
+      setState(() {
+        tab = tabHistory.removeLast();
+      });
+      return false;
+    }
+
+    if (tab != 0) {
+      setState(() => tab = 0);
+      return false;
+    }
+
+    final exit = await showVyroConfirm(
+      context,
+      title: 'الخروج من VYRO',
+      message: 'هل تريد إغلاق التطبيق؟',
+      confirmText: 'خروج',
+      cancelText: 'البقاء',
+    );
+
+    return exit;
   }
 
   Future<void> loadVideos() async {
@@ -268,19 +496,22 @@ class _VyroHomeState extends State<VyroHome> {
 
       videos = List<Map<String, dynamic>>.from(rows);
     } catch (e) {
-      message = 'تعذر تحميل المقاطع. تحقق من إعدادات Supabase.\n$e';
+      message = 'تعذر تحميل المقاطع. تحقق من الاتصال.';
     } finally {
       if (mounted) setState(() => loading = false);
     }
   }
 
-  void requireLogin() {
-    setState(() => tab = 3);
+  Future<void> requireLogin() async {
+    goToTab(3);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('سجل الدخول أولاً لاستخدام هذه الميزة'),
-      ),
+    await showVyroMessage(
+      context,
+      title: 'تحتاج إلى حساب',
+      message:
+          'سجل الدخول أو أنشئ حساباً حتى تتمكن من استخدام هذه الميزة.',
+      type: VyroMessageType.info,
+      buttonText: 'حسناً',
     );
   }
 
@@ -288,7 +519,7 @@ class _VyroHomeState extends State<VyroHome> {
     final user = supabase.auth.currentUser;
 
     if (user == null) {
-      requireLogin();
+      await requireLogin();
       return;
     }
 
@@ -299,7 +530,7 @@ class _VyroHomeState extends State<VyroHome> {
       maxDuration: const Duration(seconds: 180),
     );
 
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
 
     setState(() {
       uploading = true;
@@ -318,7 +549,8 @@ class _VyroHomeState extends State<VyroHome> {
           ? picked.name.split('.').last.toLowerCase()
           : 'mp4';
 
-      final safeExt = ['mp4', 'webm', 'mov'].contains(ext) ? ext : 'mp4';
+      final safeExt =
+          ['mp4', 'webm', 'mov'].contains(ext) ? ext : 'mp4';
 
       final path =
           '${user.id}/${DateTime.now().millisecondsSinceEpoch}.$safeExt';
@@ -335,7 +567,8 @@ class _VyroHomeState extends State<VyroHome> {
         ),
       );
 
-      final url = supabase.storage.from(bucketName).getPublicUrl(path);
+      final url =
+          supabase.storage.from(bucketName).getPublicUrl(path);
 
       await supabase.from('videos').insert({
         'user_id': user.id,
@@ -348,14 +581,22 @@ class _VyroHomeState extends State<VyroHome> {
       await loadVideos();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم رفع الفيديو بنجاح')),
+        await showVyroMessage(
+          context,
+          title: 'تم نشر الفيديو!',
+          message:
+              'أصبح مقطعك متاحاً الآن على VYRO. نتمنى لك مشاركة ممتعة.',
+          type: VyroMessageType.success,
+          buttonText: 'رائع',
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('فشل رفع الفيديو: $e')),
+        await showVyroMessage(
+          context,
+          title: 'تعذر نشر الفيديو',
+          message: e.toString(),
+          type: VyroMessageType.error,
         );
       }
     } finally {
@@ -364,116 +605,162 @@ class _VyroHomeState extends State<VyroHome> {
   }
 
   Future<void> signOut() async {
-    await supabase.auth.signOut();
-    if (mounted) setState(() {});
+    final confirmed = await showVyroConfirm(
+      context,
+      title: 'تسجيل الخروج',
+      message: 'هل أنت متأكد أنك تريد تسجيل الخروج من حسابك؟',
+      confirmText: 'تسجيل الخروج',
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await supabase.auth.signOut();
+
+      if (mounted) {
+        await showVyroMessage(
+          context,
+          title: 'تم تسجيل الخروج',
+          message: 'يمكنك العودة وتسجيل الدخول في أي وقت.',
+          type: VyroMessageType.success,
+        );
+
+        setState(() {
+          tab = 0;
+          tabHistory.clear();
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        await showVyroMessage(
+          context,
+          title: 'تعذر تسجيل الخروج',
+          message: 'حاول مرة أخرى.',
+          type: VyroMessageType.error,
+        );
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: IndexedStack(
-              index: tab,
-              children: [
-                FeedPage(
-                  videos: videos,
-                  loading: loading,
-                  message: message,
-                  onRefresh: loadVideos,
-                  onNeedLogin: requireLogin,
-                ),
-                const Center(
-                  child: Text(
-                    'اكتشف VYRO\nسيتم إضافة البحث عن المستخدمين لاحقاً',
-                    textAlign: TextAlign.center,
+    return WillPopScope(
+      onWillPop: handleBack,
+      child: Scaffold(
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: IndexedStack(
+                index: tab,
+                children: [
+                  FeedPage(
+                    videos: videos,
+                    loading: loading,
+                    message: message,
+                    isActive: tab == 0,
+                    currentPage: feedIndex,
+                    onPageChanged: (index) {
+                      setState(() => feedIndex = index);
+                    },
+                    onRefresh: loadVideos,
+                    onNeedLogin: requireLogin,
                   ),
-                ),
-                CreatePage(
-                  uploading: uploading,
-                  onUpload: uploadVideo,
-                ),
-                ProfilePage(onSignOut: signOut),
-              ],
-            ),
-          ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              height: 76,
-              decoration: const BoxDecoration(
-                color: bg,
-                border: Border(
-                  top: BorderSide(color: Color(0xFF242438)),
-                ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    nav(Icons.home_rounded, 'الرئيسية', 0),
-                    nav(Icons.search_rounded, 'اكتشف', 1),
-                    IconButton(
-                      onPressed: () => setState(() => tab = 2),
-                      icon: const Icon(
-                        Icons.add_circle,
-                        size: 38,
-                        color: cyan,
-                      ),
+                  const Center(
+                    child: Text(
+                      'اكتشف VYRO\nسيتم تطوير البحث في المرحلة القادمة',
+                      textAlign: TextAlign.center,
                     ),
-                    nav(Icons.person_outline, 'حسابي', 3),
-                  ],
-                ),
+                  ),
+                  CreatePage(
+                    uploading: uploading,
+                    onUpload: uploadVideo,
+                  ),
+                  ProfilePage(
+                    onSignOut: signOut,
+                  ),
+                ],
               ),
             ),
-          ),
-          if (tab != 2)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 8,
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Container(
+                height: 76,
+                decoration: const BoxDecoration(
+                  color: bg,
+                  border: Border(
+                    top: BorderSide(color: Color(0xFF242438)),
                   ),
+                ),
+                child: SafeArea(
+                  top: false,
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      const Text(
-                        'VYRO',
-                        style: TextStyle(
-                          fontSize: 25,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 3,
+                      nav(Icons.home_rounded, 'الرئيسية', 0),
+                      nav(Icons.search_rounded, 'اكتشف', 1),
+                      IconButton(
+                        onPressed: () => goToTab(2),
+                        icon: const Icon(
+                          Icons.add_circle,
+                          size: 38,
+                          color: cyan,
                         ),
                       ),
-                      const Spacer(),
-                      IconButton(
-                        onPressed: loadVideos,
-                        icon: const Icon(Icons.refresh),
-                      ),
+                      nav(Icons.person_outline, 'حسابي', 3),
                     ],
                   ),
                 ),
               ),
             ),
-        ],
+            if (tab != 2)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        const Text(
+                          'VYRO',
+                          style: TextStyle(
+                            fontSize: 25,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 3,
+                          ),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          onPressed: loadVideos,
+                          icon: const Icon(Icons.refresh),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 
   Widget nav(IconData icon, String label, int index) {
     return InkWell(
-      onTap: () => setState(() => tab = index),
+      onTap: () => goToTab(index),
       child: SizedBox(
         width: 70,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: tab == index ? cyan : Colors.white60),
+            Icon(
+              icon,
+              color: tab == index ? cyan : Colors.white60,
+            ),
             Text(
               label,
               style: TextStyle(
@@ -488,10 +775,14 @@ class _VyroHomeState extends State<VyroHome> {
   }
 }
 
+// صفحة الفيديوهات
 class FeedPage extends StatelessWidget {
   final List<Map<String, dynamic>> videos;
   final bool loading;
   final String? message;
+  final bool isActive;
+  final int currentPage;
+  final ValueChanged<int> onPageChanged;
   final Future<void> Function() onRefresh;
   final VoidCallback onNeedLogin;
 
@@ -500,6 +791,9 @@ class FeedPage extends StatelessWidget {
     required this.videos,
     required this.loading,
     required this.message,
+    required this.isActive,
+    required this.currentPage,
+    required this.onPageChanged,
     required this.onRefresh,
     required this.onNeedLogin,
   });
@@ -507,7 +801,9 @@ class FeedPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(color: cyan),
+      );
     }
 
     if (message != null && videos.isEmpty) {
@@ -544,21 +840,27 @@ class FeedPage extends StatelessWidget {
     return PageView.builder(
       scrollDirection: Axis.vertical,
       itemCount: videos.length,
+      onPageChanged: onPageChanged,
       itemBuilder: (_, i) => VideoTile(
+        key: ValueKey(videos[i]['id']),
         video: videos[i],
+        isActive: isActive && i == currentPage,
         onNeedLogin: onNeedLogin,
       ),
     );
   }
 }
 
+// مشغل الفيديو
 class VideoTile extends StatefulWidget {
   final Map<String, dynamic> video;
+  final bool isActive;
   final VoidCallback onNeedLogin;
 
   const VideoTile({
     super.key,
     required this.video,
+    required this.isActive,
     required this.onNeedLogin,
   });
 
@@ -568,30 +870,68 @@ class VideoTile extends StatefulWidget {
 
 class _VideoTileState extends State<VideoTile> {
   VideoPlayerController? controller;
+
   bool liked = false;
   bool busy = false;
+  bool failed = false;
 
   @override
   void initState() {
     super.initState();
+    initializeVideo();
+  }
 
+  Future<void> initializeVideo() async {
     final url = widget.video['video_url'] as String?;
 
-    if (url != null && url.isNotEmpty) {
-      controller = VideoPlayerController.networkUrl(Uri.parse(url))
-        ..initialize().then((_) {
-          if (!mounted) return;
-          setState(() {});
-          controller?.setLooping(true);
-          controller?.play();
-        }).catchError((_) {});
+    if (url == null || url.isEmpty) {
+      setState(() => failed = true);
+      return;
+    }
+
+    final player = VideoPlayerController.networkUrl(Uri.parse(url));
+    controller = player;
+
+    try {
+      await player.initialize();
+
+      if (!mounted) return;
+
+      await player.setLooping(true);
+
+      if (widget.isActive) {
+        await player.play();
+      } else {
+        await player.pause();
+      }
+
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (mounted) setState(() => failed = true);
     }
   }
 
   @override
-  void dispose() {
-    controller?.dispose();
-    super.dispose();
+  void didUpdateWidget(covariant VideoTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.isActive != widget.isActive) {
+      updatePlayback();
+    }
+  }
+
+  Future<void> updatePlayback() async {
+    final player = controller;
+
+    if (player == null || !player.value.isInitialized) return;
+
+    try {
+      if (widget.isActive) {
+        await player.play();
+      } else {
+        await player.pause();
+      }
+    } catch (_) {}
   }
 
   Future<void> toggleLike() async {
@@ -631,15 +971,24 @@ class _VideoTileState extends State<VideoTile> {
 
         if (mounted) setState(() => liked = false);
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تسجيل الإعجاب: $e')),
+        await showVyroMessage(
+          context,
+          title: 'تعذر تسجيل الإعجاب',
+          message: 'حدث خطأ أثناء تسجيل إعجابك. حاول مرة أخرى.',
+          type: VyroMessageType.error,
         );
       }
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  @override
+  void dispose() {
+    controller?.dispose();
+    super.dispose();
   }
 
   @override
@@ -651,12 +1000,16 @@ class _VideoTileState extends State<VideoTile> {
       fit: StackFit.expand,
       children: [
         Container(color: const Color(0xFF15102D)),
+
         if (c != null && c.value.isInitialized)
           GestureDetector(
             onTap: () {
-              setState(() {
-                c.value.isPlaying ? c.pause() : c.play();
-              });
+              if (c.value.isPlaying) {
+                c.pause();
+              } else if (widget.isActive) {
+                c.play();
+              }
+              setState(() {});
             },
             child: FittedBox(
               fit: BoxFit.cover,
@@ -667,10 +1020,20 @@ class _VideoTileState extends State<VideoTile> {
               ),
             ),
           ),
-        if (c == null || !c.value.isInitialized)
+
+        if (failed)
+          const Center(
+            child: Icon(
+              Icons.broken_image_outlined,
+              size: 55,
+              color: Colors.white54,
+            ),
+          )
+        else if (c == null || !c.value.isInitialized)
           const Center(
             child: CircularProgressIndicator(color: cyan),
           ),
+
         Positioned(
           left: 16,
           right: 85,
@@ -683,13 +1046,21 @@ class _VideoTileState extends State<VideoTile> {
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
+                  color: Colors.white,
                 ),
               ),
               const SizedBox(height: 10),
-              Text(caption.toString(), style: const TextStyle(fontSize: 15)),
+              Text(
+                caption.toString(),
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: Colors.white,
+                ),
+              ),
             ],
           ),
         ),
+
         Positioned(
           right: 18,
           bottom: 125,
@@ -703,7 +1074,10 @@ class _VideoTileState extends State<VideoTile> {
                   size: 34,
                 ),
               ),
-              const Text('إعجاب'),
+              const Text(
+                'إعجاب',
+                style: TextStyle(color: Colors.white),
+              ),
             ],
           ),
         ),
@@ -712,6 +1086,7 @@ class _VideoTileState extends State<VideoTile> {
   }
 }
 
+// واجهة إنشاء الفيديو
 class CreatePage extends StatelessWidget {
   final bool uploading;
   final VoidCallback onUpload;
@@ -728,17 +1103,26 @@ class CreatePage extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.video_call_rounded, size: 80, color: cyan),
+          const Icon(
+            Icons.video_call_rounded,
+            size: 80,
+            color: cyan,
+          ),
           const SizedBox(height: 16),
           const Text(
             'أنشئ مقطعك',
-            style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 25,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 20),
           FilledButton.icon(
             onPressed: uploading ? null : onUpload,
             icon: const Icon(Icons.upload),
-            label: Text(uploading ? 'جارٍ الرفع...' : 'اختيار فيديو ورفعه'),
+            label: Text(
+              uploading ? 'جارٍ الرفع...' : 'اختيار فيديو ورفعه',
+            ),
           ),
           const SizedBox(height: 8),
           const Text(
@@ -751,11 +1135,14 @@ class CreatePage extends StatelessWidget {
   }
 }
 
-// واجهة الحساب وحقوق الملكية
+// الملف الشخصي
 class ProfilePage extends StatefulWidget {
   final Future<void> Function() onSignOut;
 
-  const ProfilePage({super.key, required this.onSignOut});
+  const ProfilePage({
+    super.key,
+    required this.onSignOut,
+  });
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -765,7 +1152,9 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> openAuth() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const AuthPage()),
+      MaterialPageRoute(
+        builder: (_) => const AuthPage(),
+      ),
     );
 
     if (mounted) setState(() {});
@@ -781,14 +1170,20 @@ class _ProfilePageState extends State<ProfilePage> {
       );
 
       if (!opened && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر فتح واتساب')),
+        await showVyroMessage(
+          context,
+          title: 'تعذر فتح واتساب',
+          message: 'تأكد من تثبيت واتساب وحاول مرة أخرى.',
+          type: VyroMessageType.error,
         );
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر فتح واتساب')),
+        await showVyroMessage(
+          context,
+          title: 'تعذر فتح واتساب',
+          message: 'حدث خطأ أثناء فتح رابط الدعم.',
+          type: VyroMessageType.error,
         );
       }
     }
@@ -812,7 +1207,10 @@ class _ProfilePageState extends State<ProfilePage> {
             const SizedBox(height: 16),
             const Text(
               'حسابي في VYRO',
-              style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 12),
 
@@ -863,7 +1261,10 @@ class _ProfilePageState extends State<ProfilePage> {
             const SizedBox(height: 5),
             const Text(
               ownerName,
-              style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 12),
             const Text(
@@ -875,7 +1276,10 @@ class _ProfilePageState extends State<ProfilePage> {
 
             OutlinedButton.icon(
               onPressed: openWhatsApp,
-              icon: const Icon(Icons.chat, color: Colors.greenAccent),
+              icon: const Icon(
+                Icons.chat,
+                color: Colors.greenAccent,
+              ),
               label: const Text('واتساب الدعم والشكاوى'),
             ),
             const SizedBox(height: 8),
