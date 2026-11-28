@@ -1,217 +1,57 @@
 
 import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const supabaseUrl = 'https://bmmlcnsxtqxktfgbaxbj.supabase.co';
-const supabaseAnonKey =
-    'sb_publishable_6vyJr3nh37CjSzfjkKytOA_iD4UhYu6';
-const bucketName = 'vyro-videos';
+const supabaseKey = 'sb_publishable_6vyJr3nh37CjSzfjkKytOA_iD4UhYu6';
 
-const ownerName = 'علاوي ال حمادي';
-const supportNumber = '07880254887';
-const whatsappUrl = 'https://wa.me/9647880254887';
+const bg = Color(0xFF080811);
+const purple = Color(0xFF8B5CF6);
+const cyan = Color(0xFF22D3EE);
 
-const Color bg = Color(0xFF080811);
-const Color purple = Color(0xFF8B5CF6);
-const Color cyan = Color(0xFF22D3EE);
+final db = Supabase.instance.client;
+final auth = db.auth;
 
-final supabase = Supabase.instance.client;
-
-enum VyroMessageType { success, error, info }
-
-Future<void> showVyroMessage(
-  BuildContext context, {
-  required String title,
-  required String message,
-  VyroMessageType type = VyroMessageType.info,
-  String buttonText = 'حسناً',
-}) async {
-  if (!context.mounted) return;
-
-  final Color color;
-  final IconData icon;
-
-  switch (type) {
-    case VyroMessageType.success:
-      color = const Color(0xFF35D49A);
-      icon = Icons.check_circle_rounded;
-      break;
-    case VyroMessageType.error:
-      color = const Color(0xFFFF5B75);
-      icon = Icons.error_rounded;
-      break;
-    case VyroMessageType.info:
-      color = cyan;
-      icon = Icons.info_rounded;
-      break;
-  }
-
-  await showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (dialogContext) {
-      return Dialog(
-        backgroundColor: const Color(0xFF171727),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(26),
-          side: BorderSide(color: color.withOpacity(0.35)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 68,
-                height: 68,
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.13),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: color, size: 38),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 14,
-                  height: 1.6,
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: color,
-                    foregroundColor: bg,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text(
-                    buttonText,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
-}
-
-Future<bool> showVyroConfirm(
-  BuildContext context, {
-  required String title,
-  required String message,
-  String confirmText = 'تأكيد',
-  String cancelText = 'إلغاء',
-}) async {
-  if (!context.mounted) return false;
-
-  final result = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) {
-      return Dialog(
-        backgroundColor: const Color(0xFF171727),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(23),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.help_outline_rounded,
-                color: purple,
-                size: 48,
-              ),
-              const SizedBox(height: 15),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white70,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () =>
-                          Navigator.pop(dialogContext, false),
-                      child: Text(cancelText),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: purple,
-                      ),
-                      onPressed: () =>
-                          Navigator.pop(dialogContext, true),
-                      child: Text(confirmText),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
-
-  return result ?? false;
-}
-
-Future<void> main() async {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   await Supabase.initialize(
     url: supabaseUrl,
-    publishableKey: supabaseAnonKey,
+    anonKey: supabaseKey,
+  );
+  runApp(const VyroApp());
+}
+
+void msg(BuildContext context, String message) {
+  showDialog(
+    context: context,
+    builder: (_) => AlertDialog(
+      backgroundColor: const Color(0xFF171526),
+      title: const Text('VYRO', style: TextStyle(color: cyan)),
+      content: Text(message, style: const TextStyle(color: Colors.white)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('حسناً', style: TextStyle(color: cyan)),
+        )
+      ],
+    ),
+  );
+}
+
+Future<bool> requireLogin(BuildContext context) async {
+  if (auth.currentUser != null) return true;
+
+  final result = await Navigator.push<bool>(
+    context,
+    MaterialPageRoute(builder: (_) => const AuthPage()),
   );
 
-  runApp(const VyroApp());
+  return result == true && auth.currentUser != null;
 }
 
 class VyroApp extends StatelessWidget {
@@ -220,8 +60,8 @@ class VyroApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'VYRO',
       debugShowCheckedModeBanner: false,
+      title: 'VYRO',
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: bg,
@@ -231,21 +71,68 @@ class VyroApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const AuthGate(),
+      home: const VyroHome(),
     );
   }
 }
 
-class AuthGate extends StatelessWidget {
-  const AuthGate({super.key});
+class VyroHome extends StatefulWidget {
+  const VyroHome({super.key});
+
+  @override
+  State<VyroHome> createState() => _VyroHomeState();
+}
+
+class _VyroHomeState extends State<VyroHome> {
+  int tab = 0;
+
+  final pages = const [
+    FeedPage(),
+    SearchPage(),
+    CreatePage(),
+    ProfilePage(),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return const VyroHome();
+    return Scaffold(
+      body: IndexedStack(index: tab, children: pages),
+      bottomNavigationBar: NavigationBar(
+        backgroundColor: const Color(0xFF11101C),
+        indicatorColor: purple.withOpacity(.25),
+        selectedIndex: tab,
+        onDestinationSelected: (i) async {
+          if (i == 2) {
+            if (!await requireLogin(context)) return;
+          }
+          setState(() => tab = i);
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home, color: cyan),
+            label: 'الرئيسية',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.search),
+            label: 'اكتشف',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.add_circle_outline),
+            label: 'نشر',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            label: 'حسابي',
+          ),
+        ],
+      ),
+    );
   }
 }
 
 // تسجيل الدخول وإنشاء الحساب
+
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
 
@@ -256,81 +143,67 @@ class AuthPage extends StatefulWidget {
 class _AuthPageState extends State<AuthPage> {
   final email = TextEditingController();
   final password = TextEditingController();
+  final username = TextEditingController();
 
-  bool register = false;
-  bool busy = false;
+  bool signup = false;
+  bool loading = false;
 
   Future<void> submit() async {
-    if (email.text.trim().isEmpty || password.text.isEmpty) {
-      await showVyroMessage(
-        context,
-        title: 'بيانات ناقصة',
-        message: 'يرجى إدخال البريد الإلكتروني وكلمة المرور.',
-        type: VyroMessageType.error,
-      );
+    final e = email.text.trim().toLowerCase();
+    final p = password.text;
+    final u = username.text.trim().toLowerCase();
+
+    if (e.isEmpty || p.length < 6 || (signup && u.length < 3)) {
+      msg(context, 'أدخل البيانات بصورة صحيحة. كلمة المرور 6 أحرف على الأقل واسم المستخدم 3 أحرف على الأقل.');
       return;
     }
 
-    if (password.text.length < 6) {
-      await showVyroMessage(
-        context,
-        title: 'كلمة المرور قصيرة',
-        message: 'يجب أن تكون كلمة المرور 6 أحرف على الأقل.',
-        type: VyroMessageType.error,
-      );
-      return;
-    }
-
-    setState(() => busy = true);
+    setState(() => loading = true);
 
     try {
-      if (register) {
-        final result = await supabase.auth.signUp(
-          email: email.text.trim(),
-          password: password.text,
+      if (signup) {
+        final existing = await db
+            .from('profiles')
+            .select('id')
+            .eq('username', u)
+            .maybeSingle();
+
+        if (existing != null) {
+          throw Exception('اسم المستخدم مستخدم، اختار اسماً آخر.');
+        }
+
+        final response = await auth.signUp(
+          email: e,
+          password: p,
+          data: {
+            'username': u,
+            'display_name': u,
+          },
         );
 
-        if (!mounted) return;
+        if (response.user != null && response.session != null) {
+          await db.from('profiles').upsert({
+            'id': response.user!.id,
+            'username': u,
+            'display_name': u,
+          }, onConflict: 'id');
 
-        if (result.session != null) {
-          Navigator.pop(context);
+          if (mounted) {
+            Navigator.pop(context, true);
+          }
         } else {
-          await showVyroMessage(
-            context,
-            title: 'تم إنشاء الحساب',
-            message:
-                'أرسلنا رسالة تأكيد إلى بريدك الإلكتروني. تحقق من بريدك لإكمال التسجيل.',
-            type: VyroMessageType.success,
-          );
+          if (mounted) {
+            msg(context, 'تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتفعيل الحساب، وبعدها سجل دخولك.');
+          }
         }
       } else {
-        await supabase.auth.signInWithPassword(
-          email: email.text.trim(),
-          password: password.text,
-        );
-
-        if (mounted) Navigator.pop(context);
-      }
-    } on AuthException catch (e) {
-      if (mounted) {
-        await showVyroMessage(
-          context,
-          title: 'تعذر إكمال العملية',
-          message: e.message,
-          type: VyroMessageType.error,
-        );
+        await auth.signInWithPassword(email: e, password: p);
+        if (mounted) Navigator.pop(context, true);
       }
     } catch (e) {
-      if (mounted) {
-        await showVyroMessage(
-          context,
-          title: 'حدث خطأ',
-          message: 'تعذر إكمال العملية. حاول مرة أخرى.',
-          type: VyroMessageType.error,
-        );
-      }
+      if (mounted) msg(context, e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) setState(() => loading = false);
     }
   }
 
@@ -338,78 +211,65 @@ class _AuthPageState extends State<AuthPage> {
   void dispose() {
     email.dispose();
     password.dispose();
+    username.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('حساب VYRO'),
-        backgroundColor: bg,
-      ),
+      backgroundColor: bg,
+      appBar: AppBar(backgroundColor: bg),
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(26),
+          padding: const EdgeInsets.all(25),
           child: Column(
             children: [
               const Text(
                 'VYRO',
                 style: TextStyle(
                   fontSize: 42,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 5,
+                  fontWeight: FontWeight.bold,
+                  color: purple,
+                  letterSpacing: 4,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Text(
-                register
-                    ? 'أنشئ حسابك وابدأ المشاركة'
-                    : 'أهلاً بعودتك إلى VYRO',
-                style: const TextStyle(color: Colors.white70),
+                signup ? 'إنشاء حساب جديد' : 'تسجيل الدخول',
+                style: const TextStyle(fontSize: 22),
               ),
-              const SizedBox(height: 30),
-              TextField(
-                controller: email,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'البريد الإلكتروني',
-                  prefixIcon: Icon(Icons.email_outlined),
-                  border: OutlineInputBorder(),
-                ),
-              ),
+              const SizedBox(height: 28),
+              if (signup) ...[
+                field(username, 'اسم المستخدم Username', Icons.alternate_email),
+                const SizedBox(height: 14),
+              ],
+              field(email, 'البريد الإلكتروني', Icons.email_outlined),
               const SizedBox(height: 14),
-              TextField(
-                controller: password,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'كلمة المرور',
-                  prefixIcon: Icon(Icons.lock_outline),
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 20),
+              field(password, 'كلمة المرور', Icons.lock_outline,
+                  obscure: true),
+              const SizedBox(height: 25),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(
-                  onPressed: busy ? null : submit,
-                  child: Text(
-                    busy
-                        ? 'يرجى الانتظار...'
-                        : register
-                            ? 'إنشاء حساب'
-                            : 'تسجيل الدخول',
+                height: 52,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: purple,
+                    foregroundColor: Colors.white,
                   ),
+                  onPressed: loading ? null : submit,
+                  child: loading
+                      ? const CircularProgressIndicator()
+                      : Text(signup ? 'إنشاء الحساب' : 'دخول'),
                 ),
               ),
               TextButton(
-                onPressed: busy
-                    ? null
-                    : () => setState(() => register = !register),
+                onPressed: () => setState(() => signup = !signup),
                 child: Text(
-                  register
-                      ? 'لديك حساب؟ سجل الدخول'
-                      : 'ما عندك حساب؟ أنشئ حساباً',
+                  signup
+                      ? 'عندي حساب، تسجيل الدخول'
+                      : 'ما عندي حساب، إنشاء حساب',
+                  style: const TextStyle(color: cyan),
                 ),
               ),
             ],
@@ -420,25 +280,41 @@ class _AuthPageState extends State<AuthPage> {
   }
 }
 
-// الصفحة الرئيسية والتنقل
-class VyroHome extends StatefulWidget {
-  const VyroHome({super.key});
-
-  @override
-  State<VyroHome> createState() => _VyroHomeState();
+Widget field(
+  TextEditingController controller,
+  String hint,
+  IconData icon, {
+  bool obscure = false,
+}) {
+  return TextField(
+    controller: controller,
+    obscureText: obscure,
+    textDirection: TextDirection.ltr,
+    decoration: InputDecoration(
+      hintText: hint,
+      prefixIcon: Icon(icon, color: purple),
+      filled: true,
+      fillColor: const Color(0xFF171526),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+    ),
+  );
 }
 
-class _VyroHomeState extends State<VyroHome> {
-  int tab = 0;
-  int feedIndex = 0;
+// صفحة الفيديوهات
 
-  final List<int> tabHistory = [];
+class FeedPage extends StatefulWidget {
+  const FeedPage({super.key});
 
-  bool loading = true;
-  bool uploading = false;
+  @override
+  State<FeedPage> createState() => _FeedPageState();
+}
 
+class _FeedPageState extends State<FeedPage> {
   List<Map<String, dynamic>> videos = [];
-  String? message;
+  bool loading = true;
 
   @override
   void initState() {
@@ -446,391 +322,44 @@ class _VyroHomeState extends State<VyroHome> {
     loadVideos();
   }
 
-  void goToTab(int index) {
-    if (index == tab) return;
-
-    setState(() {
-      tabHistory.add(tab);
-      tab = index;
-    });
-  }
-
-  Future<bool> handleBack() async {
-    if (tabHistory.isNotEmpty) {
-      setState(() {
-        tab = tabHistory.removeLast();
-      });
-      return false;
-    }
-
-    if (tab != 0) {
-      setState(() => tab = 0);
-      return false;
-    }
-
-    final exit = await showVyroConfirm(
-      context,
-      title: 'الخروج من VYRO',
-      message: 'هل تريد إغلاق التطبيق؟',
-      confirmText: 'خروج',
-      cancelText: 'البقاء',
-    );
-
-    return exit;
-  }
-
   Future<void> loadVideos() async {
-    if (mounted) {
-      setState(() {
-        loading = true;
-        message = null;
-      });
-    }
-
     try {
-      final rows = await supabase
+      final data = await db
           .from('videos')
           .select()
           .eq('is_published', true)
           .order('created_at', ascending: false);
 
-      videos = List<Map<String, dynamic>>.from(rows);
+      if (!mounted) return;
+      setState(() {
+        videos = List<Map<String, dynamic>>.from(data);
+        loading = false;
+      });
     } catch (e) {
-      message = 'تعذر تحميل المقاطع. تحقق من الاتصال.';
-    } finally {
       if (mounted) setState(() => loading = false);
     }
   }
 
-  Future<void> requireLogin() async {
-    goToTab(3);
-
-    await showVyroMessage(
-      context,
-      title: 'تحتاج إلى حساب',
-      message:
-          'سجل الدخول أو أنشئ حساباً حتى تتمكن من استخدام هذه الميزة.',
-      type: VyroMessageType.info,
-      buttonText: 'حسناً',
-    );
-  }
-
-  Future<void> uploadVideo() async {
-    final user = supabase.auth.currentUser;
-
-    if (user == null) {
-      await requireLogin();
-      return;
-    }
-
-    final picker = ImagePicker();
-
-    final picked = await picker.pickVideo(
-      source: ImageSource.gallery,
-      maxDuration: const Duration(seconds: 180),
-    );
-
-    if (picked == null || !mounted) return;
-
-    setState(() {
-      uploading = true;
-      message = null;
-    });
-
-    try {
-      final file = File(picked.path);
-      final size = await file.length();
-
-      if (size > 50 * 1024 * 1024) {
-        throw Exception('حجم الفيديو أكبر من 50 ميغابايت.');
-      }
-
-      final ext = picked.name.contains('.')
-          ? picked.name.split('.').last.toLowerCase()
-          : 'mp4';
-
-      final safeExt =
-          ['mp4', 'webm', 'mov'].contains(ext) ? ext : 'mp4';
-
-      final path =
-          '${user.id}/${DateTime.now().millisecondsSinceEpoch}.$safeExt';
-
-      await supabase.storage.from(bucketName).upload(
-        path,
-        file,
-        fileOptions: FileOptions(
-          contentType: safeExt == 'mov'
-              ? 'video/quicktime'
-              : safeExt == 'webm'
-                  ? 'video/webm'
-                  : 'video/mp4',
-        ),
-      );
-
-      final url =
-          supabase.storage.from(bucketName).getPublicUrl(path);
-
-      await supabase.from('videos').insert({
-        'user_id': user.id,
-        'video_path': path,
-        'video_url': url,
-        'caption': 'مقطع جديد على VYRO',
-        'is_published': true,
-      });
-
-      await loadVideos();
-
-      if (mounted) {
-        await showVyroMessage(
-          context,
-          title: 'تم نشر الفيديو!',
-          message:
-              'أصبح مقطعك متاحاً الآن على VYRO. نتمنى لك مشاركة ممتعة.',
-          type: VyroMessageType.success,
-          buttonText: 'رائع',
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        await showVyroMessage(
-          context,
-          title: 'تعذر نشر الفيديو',
-          message: e.toString(),
-          type: VyroMessageType.error,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => uploading = false);
-    }
-  }
-
-  Future<void> signOut() async {
-    final confirmed = await showVyroConfirm(
-      context,
-      title: 'تسجيل الخروج',
-      message: 'هل أنت متأكد أنك تريد تسجيل الخروج من حسابك؟',
-      confirmText: 'تسجيل الخروج',
-    );
-
-    if (!confirmed) return;
-
-    try {
-      await supabase.auth.signOut();
-
-      if (mounted) {
-        await showVyroMessage(
-          context,
-          title: 'تم تسجيل الخروج',
-          message: 'يمكنك العودة وتسجيل الدخول في أي وقت.',
-          type: VyroMessageType.success,
-        );
-
-        setState(() {
-          tab = 0;
-          tabHistory.clear();
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        await showVyroMessage(
-          context,
-          title: 'تعذر تسجيل الخروج',
-          message: 'حاول مرة أخرى.',
-          type: VyroMessageType.error,
-        );
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: handleBack,
-      child: Scaffold(
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: IndexedStack(
-                index: tab,
-                children: [
-                  FeedPage(
-                    videos: videos,
-                    loading: loading,
-                    message: message,
-                    isActive: tab == 0,
-                    currentPage: feedIndex,
-                    onPageChanged: (index) {
-                      setState(() => feedIndex = index);
-                    },
-                    onRefresh: loadVideos,
-                    onNeedLogin: requireLogin,
-                  ),
-                  const Center(
-                    child: Text(
-                      'اكتشف VYRO\nسيتم تطوير البحث في المرحلة القادمة',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  CreatePage(
-                    uploading: uploading,
-                    onUpload: uploadVideo,
-                  ),
-                  ProfilePage(
-                    onSignOut: signOut,
-                  ),
-                ],
-              ),
-            ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                height: 76,
-                decoration: const BoxDecoration(
-                  color: bg,
-                  border: Border(
-                    top: BorderSide(color: Color(0xFF242438)),
-                  ),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      nav(Icons.home_rounded, 'الرئيسية', 0),
-                      nav(Icons.search_rounded, 'اكتشف', 1),
-                      IconButton(
-                        onPressed: () => goToTab(2),
-                        icon: const Icon(
-                          Icons.add_circle,
-                          size: 38,
-                          color: cyan,
-                        ),
-                      ),
-                      nav(Icons.person_outline, 'حسابي', 3),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            if (tab != 2)
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      children: [
-                        const Text(
-                          'VYRO',
-                          style: TextStyle(
-                            fontSize: 25,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 3,
-                          ),
-                        ),
-                        const Spacer(),
-                        IconButton(
-                          onPressed: loadVideos,
-                          icon: const Icon(Icons.refresh),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget nav(IconData icon, String label, int index) {
-    return InkWell(
-      onTap: () => goToTab(index),
-      child: SizedBox(
-        width: 70,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              color: tab == index ? cyan : Colors.white60,
-            ),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                color: tab == index ? cyan : Colors.white60,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// صفحة الفيديوهات
-class FeedPage extends StatelessWidget {
-  final List<Map<String, dynamic>> videos;
-  final bool loading;
-  final String? message;
-  final bool isActive;
-  final int currentPage;
-  final ValueChanged<int> onPageChanged;
-  final Future<void> Function() onRefresh;
-  final VoidCallback onNeedLogin;
-
-  const FeedPage({
-    super.key,
-    required this.videos,
-    required this.loading,
-    required this.message,
-    required this.isActive,
-    required this.currentPage,
-    required this.onPageChanged,
-    required this.onRefresh,
-    required this.onNeedLogin,
-  });
-
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return const Center(
-        child: CircularProgressIndicator(color: cyan),
-      );
-    }
-
-    if (message != null && videos.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(message!, textAlign: TextAlign.center),
-        ),
-      );
+      return const Center(child: CircularProgressIndicator(color: purple));
     }
 
     if (videos.isEmpty) {
       return Center(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.video_library_outlined,
-              size: 70,
-              color: purple,
-            ),
+            const Text('VYRO', style: TextStyle(fontSize: 35, color: purple)),
             const SizedBox(height: 12),
-            const Text('ماكو مقاطع حالياً'),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: onRefresh,
-              child: const Text('تحديث'),
+            const Text('ماكو فيديوهات حالياً'),
+            IconButton(
+              onPressed: () {
+                setState(() => loading = true);
+                loadVideos();
+              },
+              icon: const Icon(Icons.refresh, color: cyan),
             ),
           ],
         ),
@@ -840,245 +369,476 @@ class FeedPage extends StatelessWidget {
     return PageView.builder(
       scrollDirection: Axis.vertical,
       itemCount: videos.length,
-      onPageChanged: onPageChanged,
       itemBuilder: (_, i) => VideoTile(
         key: ValueKey(videos[i]['id']),
         video: videos[i],
-        isActive: isActive && i == currentPage,
-        onNeedLogin: onNeedLogin,
       ),
     );
   }
 }
 
-// مشغل الفيديو
 class VideoTile extends StatefulWidget {
   final Map<String, dynamic> video;
-  final bool isActive;
-  final VoidCallback onNeedLogin;
 
-  const VideoTile({
-    super.key,
-    required this.video,
-    required this.isActive,
-    required this.onNeedLogin,
-  });
+  const VideoTile({super.key, required this.video});
 
   @override
   State<VideoTile> createState() => _VideoTileState();
 }
 
 class _VideoTileState extends State<VideoTile> {
-  VideoPlayerController? controller;
-
+  VideoPlayerController? player;
+  bool ready = false;
   bool liked = false;
-  bool busy = false;
-  bool failed = false;
+  bool saved = false;
+  bool following = false;
+  int likesCount = 0;
+  int commentsCount = 0;
+  int repostsCount = 0;
+  String username = 'VYRO User';
+
+  int get videoId => widget.video['id'] as int;
+  String get ownerId => widget.video['user_id'].toString();
 
   @override
   void initState() {
     super.initState();
-    initializeVideo();
+    loadVideo();
+    loadSocial();
+    loadOwner();
   }
 
-  Future<void> initializeVideo() async {
-    final url = widget.video['video_url'] as String?;
+  String get videoUrl {
+    final url = widget.video['video_url'];
+    if (url != null && url.toString().isNotEmpty) return url.toString();
 
-    if (url == null || url.isEmpty) {
-      setState(() => failed = true);
-      return;
+    final path = widget.video['video_path'];
+    if (path != null) {
+      return db.storage.from('vyro-videos').getPublicUrl(path.toString());
     }
+    return '';
+  }
 
-    final player = VideoPlayerController.networkUrl(Uri.parse(url));
-    controller = player;
-
+  Future<void> loadVideo() async {
     try {
-      await player.initialize();
+      if (videoUrl.isEmpty) return;
+      final p = VideoPlayerController.networkUrl(Uri.parse(videoUrl));
+      await p.initialize();
+      await p.setLooping(true);
+      await p.play();
+
+      if (!mounted) {
+        await p.dispose();
+        return;
+      }
+
+      setState(() {
+        player = p;
+        ready = true;
+      });
+      recordView();
+    } catch (_) {}
+  }
+
+  Future<void> loadSocial() async {
+    try {
+      final likes = await db
+          .from('video_likes')
+          .select('id')
+          .eq('video_id', videoId);
+      final comments = await db
+          .from('video_comments')
+          .select('id')
+          .eq('video_id', videoId);
 
       if (!mounted) return;
 
-      await player.setLooping(true);
+      bool myLike = false;
+      bool mySave = false;
+      bool myFollow = false;
 
-      if (widget.isActive) {
-        await player.play();
-      } else {
-        await player.pause();
+      final user = auth.currentUser;
+      if (user != null) {
+        final l = await db
+            .from('video_likes')
+            .select('id')
+            .eq('video_id', videoId)
+            .eq('user_id', user.id)
+            .maybeSingle();
+
+        final s = await db
+            .from('saved_videos')
+            .select('id')
+            .eq('video_id', videoId)
+            .eq('user_id', user.id)
+            .maybeSingle();
+
+        final f = await db
+            .from('video_follows')
+            .select('id')
+            .eq('follower_id', user.id)
+            .eq('following_id', ownerId)
+            .maybeSingle();
+
+        myLike = l != null;
+        mySave = s != null;
+        myFollow = f != null;
       }
 
-      if (mounted) setState(() {});
-    } catch (_) {
-      if (mounted) setState(() => failed = true);
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant VideoTile oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    if (oldWidget.isActive != widget.isActive) {
-      updatePlayback();
-    }
-  }
-
-  Future<void> updatePlayback() async {
-    final player = controller;
-
-    if (player == null || !player.value.isInitialized) return;
-
-    try {
-      if (widget.isActive) {
-        await player.play();
-      } else {
-        await player.pause();
+      if (mounted) {
+        setState(() {
+          likesCount = likes.length;
+          commentsCount = comments.length;
+          liked = myLike;
+          saved = mySave;
+          following = myFollow;
+        });
       }
     } catch (_) {}
   }
 
-  Future<void> toggleLike() async {
-    final user = supabase.auth.currentUser;
-
-    if (user == null) {
-      widget.onNeedLogin();
-      return;
-    }
-
-    if (busy) return;
-
-    setState(() => busy = true);
-
+  Future<void> loadOwner() async {
     try {
-      final videoId = widget.video['id'];
-
-      final existing = await supabase
-          .from('video_likes')
-          .select('id')
-          .eq('video_id', videoId)
-          .eq('user_id', user.id)
+      final p = await db
+          .from('profiles')
+          .select('username,display_name')
+          .eq('id', ownerId)
           .maybeSingle();
 
-      if (existing == null) {
-        await supabase.from('video_likes').insert({
+      if (p != null && mounted) {
+        setState(() {
+          username = (p['username'] ?? p['display_name'] ?? 'VYRO User').toString();
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> recordView() async {
+    final user = auth.currentUser;
+    if (user == null) return;
+
+    try {
+      await db.from('video_views').upsert({
+        'video_id': videoId,
+        'user_id': user.id,
+      }, onConflict: 'video_id,user_id', ignoreDuplicates: true);
+    } catch (_) {}
+  }
+
+  Future<void> toggleLike() async {
+    if (!await requireLogin(context)) return;
+    final user = auth.currentUser!;
+
+    try {
+      if (liked) {
+        await db.from('video_likes').delete()
+            .eq('video_id', videoId).eq('user_id', user.id);
+        setState(() {
+          liked = false;
+          likesCount = likesCount > 0 ? likesCount - 1 : 0;
+        });
+      } else {
+        await db.from('video_likes').insert({
           'video_id': videoId,
           'user_id': user.id,
         });
-
-        if (mounted) setState(() => liked = true);
-      } else {
-        await supabase
-            .from('video_likes')
-            .delete()
-            .eq('id', existing['id']);
-
-        if (mounted) setState(() => liked = false);
+        setState(() {
+          liked = true;
+          likesCount++;
+        });
       }
-    } catch (_) {
-      if (mounted) {
-        await showVyroMessage(
-          context,
-          title: 'تعذر تسجيل الإعجاب',
-          message: 'حدث خطأ أثناء تسجيل إعجابك. حاول مرة أخرى.',
-          type: VyroMessageType.error,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => busy = false);
+    } catch (e) {
+      if (mounted) msg(context, 'تعذر تنفيذ الإعجاب: $e');
     }
+  }
+
+  Future<void> toggleSave() async {
+    if (!await requireLogin(context)) return;
+    final user = auth.currentUser!;
+
+    try {
+      if (saved) {
+        await db.from('saved_videos').delete()
+            .eq('video_id', videoId).eq('user_id', user.id);
+        setState(() => saved = false);
+      } else {
+        await db.from('saved_videos').insert({
+          'video_id': videoId,
+          'user_id': user.id,
+        });
+        setState(() => saved = true);
+      }
+    } catch (e) {
+      if (mounted) msg(context, 'تعذر حفظ الفيديو: $e');
+    }
+  }
+
+  Future<void> toggleFollow() async {
+    if (!await requireLogin(context)) return;
+    final user = auth.currentUser!;
+
+    if (user.id == ownerId) {
+      msg(context, 'هذا حسابك الشخصي');
+      return;
+    }
+
+    try {
+      if (following) {
+        await db.from('video_follows').delete()
+            .eq('follower_id', user.id).eq('following_id', ownerId);
+        setState(() => following = false);
+      } else {
+        await db.from('video_follows').insert({
+          'follower_id': user.id,
+          'following_id': ownerId,
+        });
+        setState(() => following = true);
+      }
+    } catch (e) {
+      if (mounted) msg(context, 'تعذر تنفيذ المتابعة: $e');
+    }
+  }
+
+  Future<void> shareVideo() async {
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: 'شاهد هذا الفيديو على VYRO:\n$videoUrl',
+        ),
+      );
+
+      final user = auth.currentUser;
+      if (user != null) {
+        await db.from('video_shares').insert({
+          'video_id': videoId,
+          'user_id': user.id,
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> repost() async {
+    if (!await requireLogin(context)) return;
+    final user = auth.currentUser!;
+
+    try {
+      await db.from('video_reposts').insert({
+        'video_id': videoId,
+        'user_id': user.id,
+      });
+      setState(() => repostsCount++);
+      if (mounted) msg(context, 'تمت إعادة نشر الفيديو');
+    } catch (e) {
+      if (mounted) msg(context, 'ربما سبق أن أعدت نشر هذا الفيديو');
+    }
+  }
+
+  Future<void> reportVideo() async {
+    if (!await requireLogin(context)) return;
+
+    String reason = 'محتوى غير مناسب';
+    final details = TextEditingController();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF171526),
+        title: const Text('الإبلاغ عن الفيديو'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<String>(
+              value: reason,
+              items: const [
+                DropdownMenuItem(value: 'محتوى غير مناسب', child: Text('محتوى غير مناسب')),
+                DropdownMenuItem(value: 'تحرش أو إساءة', child: Text('تحرش أو إساءة')),
+                DropdownMenuItem(value: 'معلومات مضللة', child: Text('معلومات مضللة')),
+                DropdownMenuItem(value: 'حقوق ملكية', child: Text('حقوق ملكية')),
+                DropdownMenuItem(value: 'سبب آخر', child: Text('سبب آخر')),
+              ],
+              onChanged: (v) => reason = v ?? reason,
+            ),
+            TextField(
+              controller: details,
+              decoration: const InputDecoration(hintText: 'تفاصيل إضافية (اختياري)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('إرسال')),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await db.from('video_reports').insert({
+          'video_id': videoId,
+          'reporter_id': auth.currentUser!.id,
+          'reason': reason,
+          'details': details.text.trim(),
+          'status': 'pending',
+        });
+        if (mounted) msg(context, 'تم إرسال البلاغ');
+      } catch (e) {
+        if (mounted) msg(context, 'تعذر إرسال البلاغ: $e');
+      }
+    }
+
+    details.dispose();
+  }
+
+  void openComments() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF11101C),
+      builder: (_) => CommentsSheet(videoId: videoId),
+    );
   }
 
   @override
   void dispose() {
-    controller?.dispose();
+    player?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = controller;
-    final caption = widget.video['caption'] ?? '';
-
     return Stack(
       fit: StackFit.expand,
       children: [
-        Container(color: const Color(0xFF15102D)),
-
-        if (c != null && c.value.isInitialized)
-          GestureDetector(
-            onTap: () {
-              if (c.value.isPlaying) {
-                c.pause();
-              } else if (widget.isActive) {
-                c.play();
-              }
-              setState(() {});
-            },
-            child: FittedBox(
-              fit: BoxFit.cover,
-              child: SizedBox(
-                width: c.value.size.width,
-                height: c.value.size.height,
-                child: VideoPlayer(c),
-              ),
-            ),
-          ),
-
-        if (failed)
-          const Center(
-            child: Icon(
-              Icons.broken_image_outlined,
-              size: 55,
-              color: Colors.white54,
+        Container(color: Colors.black),
+        if (ready && player != null)
+          Center(
+            child: AspectRatio(
+              aspectRatio: player!.value.aspectRatio,
+              child: VideoPlayer(player!),
             ),
           )
-        else if (c == null || !c.value.isInitialized)
-          const Center(
-            child: CircularProgressIndicator(color: cyan),
-          ),
+        else
+          const Center(child: CircularProgressIndicator(color: purple)),
 
         Positioned(
-          left: 16,
-          right: 85,
-          bottom: 112,
+          top: 45,
+          left: 18,
+          child: const Text(
+            'VYRO',
+            style: TextStyle(
+              color: purple,
+              fontSize: 25,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 3,
+            ),
+          ),
+        ),
+
+        Positioned(
+          right: 12,
+          bottom: 100,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '@${widget.video['user_name'] ?? 'vyro_user'}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: Colors.white,
+              CircleAvatar(
+                backgroundColor: purple,
+                child: Text(
+                  username.isNotEmpty ? username[0].toUpperCase() : 'V',
+                  style: const TextStyle(color: Colors.white),
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                caption.toString(),
-                style: const TextStyle(
-                  fontSize: 15,
-                  color: Colors.white,
+              const SizedBox(height: 7),
+              IconButton(
+                onPressed: toggleFollow,
+                icon: Icon(
+                  following ? Icons.person : Icons.person_add_alt_1,
+                  color: following ? cyan : Colors.white,
+                  size: 30,
                 ),
+              ),
+              IconButton(
+                onPressed: toggleLike,
+                icon: Icon(
+                  liked ? Icons.favorite : Icons.favorite_border,
+                  color: liked ? Colors.red : Colors.white,
+                  size: 34,
+                ),
+              ),
+              Text('$likesCount'),
+              const SizedBox(height: 12),
+              IconButton(
+                onPressed: openComments,
+                icon: const Icon(Icons.comment, color: Colors.white, size: 30),
+              ),
+              Text('$commentsCount'),
+              const SizedBox(height: 12),
+              IconButton(
+                onPressed: shareVideo,
+                icon: const Icon(Icons.share, color: Colors.white, size: 29),
+              ),
+              const SizedBox(height: 12),
+              IconButton(
+                onPressed: toggleSave,
+                icon: Icon(
+                  saved ? Icons.bookmark : Icons.bookmark_border,
+                  color: saved ? cyan : Colors.white,
+                  size: 29,
+                ),
+              ),
+              const SizedBox(height: 12),
+              IconButton(
+                onPressed: repost,
+                icon: const Icon(Icons.repeat, color: Colors.white, size: 29),
+              ),
+              Text('$repostsCount'),
+              IconButton(
+                onPressed: reportVideo,
+                icon: const Icon(Icons.flag_outlined, color: Colors.white),
               ),
             ],
           ),
         ),
 
         Positioned(
-          right: 18,
-          bottom: 125,
+          left: 15,
+          right: 85,
+          bottom: 35,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconButton(
-                onPressed: toggleLike,
-                icon: Icon(
-                  liked ? Icons.favorite : Icons.favorite_border,
-                  color: liked ? Colors.pink : Colors.white,
-                  size: 34,
-                ),
-              ),
-              const Text(
-                'إعجاب',
-                style: TextStyle(color: Colors.white),
+              Text('@$username',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 7),
+              Text(
+                widget.video['caption']?.toString() ?? '',
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
+          ),
+        ),
+
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onDoubleTap: toggleLike,
+            onTap: () {
+              if (player == null) return;
+              setState(() {
+                player!.value.isPlaying ? player!.pause() : player!.play();
+              });
+            },
+          ),
+        ),
+        Positioned(
+          bottom: 105,
+          left: 15,
+          child: IgnorePointer(
+            child: Icon(
+              player?.value.isPlaying == false
+                  ? Icons.play_arrow
+                  : Icons.play_arrow,
+              color: Colors.white.withOpacity(.0),
+            ),
           ),
         ),
       ],
@@ -1086,48 +846,266 @@ class _VideoTileState extends State<VideoTile> {
   }
 }
 
-// واجهة إنشاء الفيديو
-class CreatePage extends StatelessWidget {
-  final bool uploading;
-  final VoidCallback onUpload;
+// التعليقات والردود
 
-  const CreatePage({
-    super.key,
-    required this.uploading,
-    required this.onUpload,
-  });
+class CommentsSheet extends StatefulWidget {
+  final int videoId;
+  const CommentsSheet({super.key, required this.videoId});
+
+  @override
+  State<CommentsSheet> createState() => _CommentsSheetState();
+}
+
+class _CommentsSheetState extends State<CommentsSheet> {
+  final input = TextEditingController();
+  List<Map<String, dynamic>> comments = [];
+  bool loading = true;
+  int? replyTo;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final data = await db
+          .from('video_comments')
+          .select()
+          .eq('video_id', widget.videoId)
+          .order('created_at');
+
+      if (mounted) {
+        setState(() {
+          comments = List<Map<String, dynamic>>.from(data);
+          loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> send() async {
+    if (!await requireLogin(context)) return;
+    final text = input.text.trim();
+    if (text.isEmpty) return;
+
+    try {
+      await db.from('video_comments').insert({
+        'video_id': widget.videoId,
+        'user_id': auth.currentUser!.id,
+        'comment': text,
+        'parent_comment_id': replyTo,
+      });
+
+      input.clear();
+      setState(() => replyTo = null);
+      await load();
+    } catch (e) {
+      if (mounted) msg(context, 'تعذر إرسال التعليق: $e');
+    }
+  }
+
+  Future<void> deleteComment(int id) async {
+    if (auth.currentUser == null) return;
+    try {
+      await db.from('video_comments').delete()
+          .eq('id', id).eq('user_id', auth.currentUser!.id);
+      await load();
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    input.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    final topLevel = comments.where((c) => c['parent_comment_id'] == null).toList();
+
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * .75,
+        child: Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(15),
+              child: Text('التعليقات', style: TextStyle(fontSize: 19)),
+            ),
+            Expanded(
+              child: loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView(
+                      children: topLevel.map((c) {
+                        final id = c['id'] as int;
+                        final replies = comments
+                            .where((r) => r['parent_comment_id'] == id)
+                            .toList();
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ListTile(
+                              title: Text(c['comment'].toString()),
+                              subtitle: Text(
+                                c['created_at'].toString(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onLongPress: () => deleteComment(id),
+                              trailing: TextButton(
+                                onPressed: () => setState(() => replyTo = id),
+                                child: const Text('رد'),
+                              ),
+                            ),
+                            ...replies.map((r) => Padding(
+                              padding: const EdgeInsets.only(left: 35),
+                              child: ListTile(
+                                dense: true,
+                                leading: const Icon(Icons.subdirectory_arrow_right, color: cyan),
+                                title: Text(r['comment'].toString()),
+                                onLongPress: () => deleteComment(r['id'] as int),
+                              ),
+                            )),
+                            const Divider(color: Colors.white12),
+                          ],
+                        );
+                      }).toList(),
+                    ),
+            ),
+            if (replyTo != null)
+              TextButton(
+                onPressed: () => setState(() => replyTo = null),
+                child: const Text('إلغاء الرد'),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: input,
+                      decoration: InputDecoration(
+                        hintText: replyTo == null ? 'اكتب تعليقاً...' : 'اكتب ردك...',
+                        filled: true,
+                        fillColor: const Color(0xFF252236),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(25),
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: send,
+                    icon: const Icon(Icons.send, color: cyan),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// البحث عن المستخدمين
+
+class SearchPage extends StatefulWidget {
+  const SearchPage({super.key});
+
+  @override
+  State<SearchPage> createState() => _SearchPageState();
+}
+
+class _SearchPageState extends State<SearchPage> {
+  final search = TextEditingController();
+  List<Map<String, dynamic>> users = [];
+  bool loading = false;
+
+  Future<void> findUsers(String value) async {
+    if (value.trim().isEmpty) {
+      setState(() => users = []);
+      return;
+    }
+
+    setState(() => loading = true);
+
+    try {
+      final data = await db
+          .from('profiles')
+          .select('id,username,display_name,avatar_url,bio')
+          .ilike('username', '%${value.trim()}%')
+          .limit(30);
+
+      if (mounted) {
+        setState(() {
+          users = List<Map<String, dynamic>>.from(data);
+          loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.video_call_rounded,
-            size: 80,
-            color: cyan,
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('اكتشف المستخدمين',
+                style: TextStyle(fontSize: 22, color: cyan)),
           ),
-          const SizedBox(height: 16),
-          const Text(
-            'أنشئ مقطعك',
-            style: TextStyle(
-              fontSize: 25,
-              fontWeight: FontWeight.bold,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            child: TextField(
+              controller: search,
+              onChanged: findUsers,
+              decoration: InputDecoration(
+                hintText: 'ابحث باسم المستخدم...',
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: const Color(0xFF171526),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: uploading ? null : onUpload,
-            icon: const Icon(Icons.upload),
-            label: Text(
-              uploading ? 'جارٍ الرفع...' : 'اختيار فيديو ورفعه',
+          if (loading) const LinearProgressIndicator(),
+          Expanded(
+            child: ListView(
+              children: users.map((u) {
+                return ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: purple,
+                    child: Icon(Icons.person),
+                  ),
+                  title: Text(u['display_name']?.toString() ?? ''),
+                  subtitle: Text('@${u['username'] ?? ''}'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    msg(context, 'صفحة المستخدم: @${u['username']}');
+                  },
+                );
+              }).toList(),
             ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'الحد الأقصى 50 MB',
-            style: TextStyle(color: Colors.white60),
           ),
         ],
       ),
@@ -1135,168 +1113,385 @@ class CreatePage extends StatelessWidget {
   }
 }
 
-// الملف الشخصي
-class ProfilePage extends StatefulWidget {
-  final Future<void> Function() onSignOut;
+// رفع الفيديو
 
-  const ProfilePage({
-    super.key,
-    required this.onSignOut,
-  });
+class CreatePage extends StatefulWidget {
+  const CreatePage({super.key});
+
+  @override
+  State<CreatePage> createState() => _CreatePageState();
+}
+
+class _CreatePageState extends State<CreatePage> {
+  final caption = TextEditingController();
+  XFile? selected;
+  bool uploading = false;
+
+  Future<void> pickVideo() async {
+    if (!await requireLogin(context)) return;
+
+    final file = await ImagePicker().pickVideo(
+      source: ImageSource.gallery,
+      maxDuration: const Duration(minutes: 3),
+    );
+
+    if (file != null && mounted) {
+      setState(() => selected = file);
+    }
+  }
+
+  Future<void> upload() async {
+    if (!await requireLogin(context)) return;
+
+    if (selected == null) {
+      msg(context, 'اختار فيديو أولاً');
+      return;
+    }
+
+    setState(() => uploading = true);
+
+    try {
+      final user = auth.currentUser!;
+      final file = File(selected!.path);
+      final fileName =
+          '${DateTime.now().millisecondsSinceEpoch}_${selected!.name.replaceAll(' ', '_')}';
+      final path = '${user.id}/$fileName';
+
+      await db.storage.from('vyro-videos').upload(
+        path,
+        file,
+        fileOptions: const FileOptions(
+          contentType: 'video/mp4',
+          upsert: false,
+        ),
+      );
+
+      final publicUrl =
+          db.storage.from('vyro-videos').getPublicUrl(path);
+
+      await db.from('videos').insert({
+        'user_id': user.id,
+        'video_path': path,
+        'video_url': publicUrl,
+        'caption': caption.text.trim(),
+        'is_published': true,
+      });
+
+      if (mounted) {
+        setState(() {
+          selected = null;
+          caption.clear();
+        });
+        msg(context, 'تم رفع الفيديو بنجاح');
+      }
+    } catch (e) {
+      if (mounted) msg(context, 'فشل رفع الفيديو: $e');
+    } finally {
+      if (mounted) setState(() => uploading = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    caption.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            const Text('انشر فيديوك على VYRO',
+                style: TextStyle(fontSize: 22, color: cyan)),
+            const SizedBox(height: 25),
+            Expanded(
+              child: GestureDetector(
+                onTap: pickVideo,
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF171526),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: purple),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.video_library,
+                          size: 65, color: purple),
+                      const SizedBox(height: 12),
+                      Text(selected?.name ?? 'اضغط لاختيار فيديو من هاتفك'),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 15),
+            TextField(
+              controller: caption,
+              decoration: const InputDecoration(
+                hintText: 'اكتب وصف الفيديو...',
+              ),
+            ),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: purple,
+                ),
+                onPressed: uploading ? null : upload,
+                child: uploading
+                    ? const CircularProgressIndicator()
+                    : const Text('نشر الفيديو'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// الملف الشخصي
+
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({super.key});
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  Future<void> openAuth() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const AuthPage(),
+  Map<String, dynamic>? profile;
+  int videosCount = 0;
+  int followers = 0;
+  int following = 0;
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    loadProfile();
+  }
+
+  Future<void> loadProfile() async {
+    final user = auth.currentUser;
+
+    if (user == null) {
+      if (mounted) setState(() {
+        profile = null;
+        loading = false;
+      });
+      return;
+    }
+
+    try {
+      final p = await db.from('profiles')
+          .select()
+          .eq('id', user.id)
+          .maybeSingle();
+
+      final v = await db.from('videos')
+          .select('id')
+          .eq('user_id', user.id);
+
+      final f1 = await db.from('video_follows')
+          .select('id')
+          .eq('following_id', user.id);
+
+      final f2 = await db.from('video_follows')
+          .select('id')
+          .eq('follower_id', user.id);
+
+      if (mounted) {
+        setState(() {
+          profile = p;
+          videosCount = v.length;
+          followers = f1.length;
+          following = f2.length;
+          loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> editProfile() async {
+    if (!await requireLogin(context)) return;
+
+    final name = TextEditingController(
+      text: profile?['display_name']?.toString() ?? '',
+    );
+    final bio = TextEditingController(
+      text: profile?['bio']?.toString() ?? '',
+    );
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF171526),
+        title: const Text('تعديل الملف الشخصي'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: name, decoration: const InputDecoration(labelText: 'الاسم')),
+            TextField(controller: bio, decoration: const InputDecoration(labelText: 'النبذة')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('حفظ')),
+        ],
       ),
     );
 
-    if (mounted) setState(() {});
-  }
+    if (ok == true) {
+      try {
+        await db.from('profiles').update({
+          'display_name': name.text.trim(),
+          'bio': bio.text.trim(),
+          'updated_at': DateTime.now().toIso8601String(),
+        }).eq('id', auth.currentUser!.id);
 
-  Future<void> openWhatsApp() async {
-    final uri = Uri.parse(whatsappUrl);
-
-    try {
-      final opened = await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
-      );
-
-      if (!opened && mounted) {
-        await showVyroMessage(
-          context,
-          title: 'تعذر فتح واتساب',
-          message: 'تأكد من تثبيت واتساب وحاول مرة أخرى.',
-          type: VyroMessageType.error,
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        await showVyroMessage(
-          context,
-          title: 'تعذر فتح واتساب',
-          message: 'حدث خطأ أثناء فتح رابط الدعم.',
-          type: VyroMessageType.error,
-        );
+        await loadProfile();
+      } catch (e) {
+        if (mounted) msg(context, 'تعذر تحديث الملف: $e');
       }
     }
+
+    name.dispose();
+    bio.dispose();
+  }
+
+  Future<void> signOut() async {
+    await auth.signOut();
+    await loadProfile();
   }
 
   @override
   Widget build(BuildContext context) {
-    final user = supabase.auth.currentUser;
+    if (loading) {
+      return const Center(child: CircularProgressIndicator(color: purple));
+    }
 
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+    if (auth.currentUser == null) {
+      return Center(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            const CircleAvatar(
+              radius: 42,
+              backgroundColor: purple,
+              child: Icon(Icons.person, size: 45),
+            ),
+            const SizedBox(height: 15),
+            const Text('سجل دخولك حتى تنشئ ملفك الشخصي'),
+            const SizedBox(height: 15),
+            ElevatedButton(
+              onPressed: () async {
+                if (await requireLogin(context)) loadProfile();
+              },
+              child: const Text('تسجيل الدخول / إنشاء حساب'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final user = auth.currentUser!;
+    final username = profile?['username']?.toString() ?? 'user';
+    final display = profile?['display_name']?.toString() ?? username;
+
+    return SafeArea(
+      child: RefreshIndicator(
+        onRefresh: loadProfile,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const Center(
+              child: Text('VYRO',
+                  style: TextStyle(
+                    fontSize: 30,
+                    color: purple,
+                    fontWeight: FontWeight.bold,
+                  )),
+            ),
+            const SizedBox(height: 20),
             const CircleAvatar(
               radius: 48,
               backgroundColor: purple,
-              child: Icon(Icons.person, size: 52),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'حسابي في VYRO',
-              style: TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.bold,
-              ),
+              child: Icon(Icons.person, size: 55),
             ),
             const SizedBox(height: 12),
-
-            if (user == null) ...[
-              const Text(
-                'أنت تتصفح كزائر',
-                style: TextStyle(color: Colors.white70),
-              ),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: openAuth,
-                  icon: const Icon(Icons.login),
-                  label: const Text('تسجيل الدخول / إنشاء حساب'),
-                ),
-              ),
-            ] else ...[
-              Text(user.email ?? 'حساب VYRO'),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: widget.onSignOut,
-                  icon: const Icon(Icons.logout),
-                  label: const Text('تسجيل الخروج'),
-                ),
-              ),
-            ],
-
-            const SizedBox(height: 30),
-            const Divider(color: Color(0xFF34344A)),
-            const SizedBox(height: 18),
-
-            const Text(
-              'حقوق الملكية والتطوير',
-              style: TextStyle(
-                color: cyan,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+            Center(
+              child: Text(display,
+                  style: const TextStyle(
+                      fontSize: 22, fontWeight: FontWeight.bold)),
             ),
-            const SizedBox(height: 12),
-            const Text(
-              'تطوير وإدارة',
-              style: TextStyle(color: Colors.white60),
-            ),
-            const SizedBox(height: 5),
-            const Text(
-              ownerName,
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              '© 2026 علاوي ال حمادي\nجميع الحقوق محفوظة.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70),
-            ),
-            const SizedBox(height: 22),
-
-            OutlinedButton.icon(
-              onPressed: openWhatsApp,
-              icon: const Icon(
-                Icons.chat,
-                color: Colors.greenAccent,
-              ),
-              label: const Text('واتساب الدعم والشكاوى'),
-            ),
+            Center(child: Text('@$username', style: const TextStyle(color: cyan))),
             const SizedBox(height: 8),
-            TextButton(
-              onPressed: openWhatsApp,
-              child: const Text(
-                supportNumber,
-                style: TextStyle(
-                  color: cyan,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+            Center(child: Text(profile?['bio']?.toString() ?? '')),
+            const SizedBox(height: 25),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                stat('الفيديوهات', videosCount),
+                stat('المتابعون', followers),
+                stat('يتابع', following),
+              ],
+            ),
+            const SizedBox(height: 25),
+            ElevatedButton.icon(
+              onPressed: editProfile,
+              icon: const Icon(Icons.edit),
+              label: const Text('تعديل الملف الشخصي'),
+            ),
+            const SizedBox(height: 10),
+            ListTile(
+              leading: const Icon(Icons.email_outlined, color: cyan),
+              title: Text(user.email ?? ''),
+            ),
+            ListTile(
+              leading: const Icon(Icons.support_agent, color: cyan),
+              title: const Text('الدعم والشكاوى عبر واتساب'),
+              onTap: () => launchUrl(
+                Uri.parse('https://wa.me/9647880254887'),
+                mode: LaunchMode.externalApplication,
               ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.info_outline, color: cyan),
+              title: const Text('عن VYRO'),
+              subtitle: const Text(
+                '© 2026 علاوي ال حمادي — جميع الحقوق محفوظة.',
+              ),
+            ),
+            const SizedBox(height: 15),
+            OutlinedButton.icon(
+              onPressed: signOut,
+              icon: const Icon(Icons.logout),
+              label: const Text('تسجيل الخروج'),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget stat(String title, int value) {
+    return Column(
+      children: [
+        Text('$value',
+            style: const TextStyle(
+                fontSize: 22, color: cyan, fontWeight: FontWeight.bold)),
+        Text(title),
+      ],
     );
   }
 }
