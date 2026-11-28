@@ -1,26 +1,52 @@
-# VYRO recovery project
+# VYRO — مشروع Flutter للأندرويد
 
-This is a Flutter source project assembled from the `main.dart` source provided in chat and the Supabase project details supplied by the user.
+هذه نسخة تحديث للمشروع المرفوع، مع الحفاظ على Flutter وSupabase وإعدادات Android الموجودة. لم يتم تحويل قاعدة البيانات إلى Firebase لأن المشروع الأصلي مضبوط على Supabase، ولم تتم إضافة أي إعدادات Apple أو iOS.
 
-## Included in this recovery package
-- Flutter app entry point and dark VYRO UI
-- Supabase email/password sign-up and sign-in
-- Video upload to the `vyro-videos` bucket (50 MB client-side check)
-- Feed playback from `public.videos`
-- Like/unlike records in `public.video_likes`
-- SQL schema and RLS policies in `supabase/vyro_setup.sql`
+## ما هو موجود ومفعّل في الكود الحالي
 
-## Setup
-1. Open the folder in a Flutter IDE.
-2. Run `flutter pub get`.
-3. In Supabase Dashboard, open SQL Editor and run `supabase/vyro_setup.sql`.
-4. Confirm the Storage bucket exists and is named exactly `vyro-videos`. The upload/delete policies already created in your dashboard should remain enabled.
-5. In Supabase Authentication settings, configure email confirmation as desired.
-6. Run on Android.
+- تسجيل حساب بالبريد الإلكتروني وكلمة المرور، وتسجيل الدخول.
+- التحقق من توفر اسم المستخدم قبل التسجيل.
+- طلب تأكيد العمر 13+ والموافقة على الشروط أثناء التسجيل (إقرار ذاتي داخل التطبيق، وليس تحققاً رسمياً من العمر).
+- إرسال طلب استعادة كلمة المرور عبر Supabase Auth.
+- صفحة الشروط والأحكام وسياسة الاستخدام داخل التطبيق.
+- موجز فيديوهات عمودي مع تشغيل الفيديو من روابط Supabase Storage.
+- اختيار فيديو من المعرض ورفعه إلى مخزن `vyro-videos` (حد التخزين المضبوط 50 MB، والمدة القصوى للاختيار 3 دقائق).
+- الإعجاب، التعليقات والردود، المتابعة، حفظ الفيديو، المشاركة، إعادة النشر، والإبلاغ.
+- البحث عن المستخدمين.
+- الملف الشخصي وتعديل الاسم والنبذة والإحصائيات وتسجيل الخروج.
+- فتح دعم واتساب من الملف الشخصي.
 
-## Important limitations
-- This package does not include the user's private GitHub repository history, Firebase config files, signing keys, or existing app icons because they were not accessible in this chat.
-- The app currently implements email auth, upload, feed playback, and likes. Search, comments, follows, messaging, notifications, profile editing, moderation, and production-grade video transcoding are not implemented yet.
-- Supabase publishable key is embedded in the app; this is expected for a client key. Never embed a Supabase secret/service-role key.
-- Public bucket means anyone with a video URL can view it. Upload/delete are restricted by the storage policies.
-- Please test with a non-critical test account before production.
+## ما لم يتم تنفيذه بعد — لا تعتبره مفعّلاً
+
+- تسجيل الدخول برقم الهاتف أو Google أو Facebook.
+- التحقق من العمر أو موافقة ولي الأمر بشكل موثق.
+- البث المباشر والهدايا والعداد المباشر للمشاهدين.
+- الرسائل الخاصة والإشعارات الفورية.
+- تسجيل الفيديو من الكاميرا، إضافة الموسيقى، الفلاتر، والقص المتقدم.
+- نظام هاشتاقات رائجة وتصنيفات وخوارزمية توصية متقدمة.
+- رفع صورة الملف الشخصي، عرض صفحة عامة متكاملة للمستخدم، وإدارة المسودات.
+- إجراءات حذف الحساب والبيانات من داخل التطبيق.
+- لوحة إدارة ومراجعة البلاغات.
+- تحويل الفيديوهات إلى صيغ وأحجام متعددة (transcoding/CDN).
+
+## إعداد Klencod
+
+1. فك ضغط المشروع وافتح مجلد `VYRO_updated` كمشروع Flutter.
+2. نفّذ **Get dependencies** أو الأمر `flutter pub get`.
+3. افتح `supabase/vyro_setup.sql` وانسخ محتواه كاملاً إلى Supabase Dashboard → SQL Editor ثم نفّذه مرة واحدة.
+4. تأكد من أن إعدادات Supabase Authentication تسمح بالتسجيل بالبريد الإلكتروني. إذا كان تأكيد البريد مفعلاً، يجب على المستخدم تأكيد بريده قبل تسجيل الدخول.
+5. في إعدادات Authentication، اضبط رابط إعادة تعيين كلمة المرور / Deep Link بما يتوافق مع تطبيق Android قبل اختبار الاستعادة بشكل نهائي.
+6. شغّل التطبيق على جهاز Android.
+
+## قاعدة البيانات والتخزين
+
+ملف SQL ينشئ الجداول التي يستدعيها الكود الحالي: `profiles`, `videos`, `video_likes`, `video_comments`, `video_follows`, `saved_videos`, `video_views`, `video_shares`, `video_reposts`, `video_reports`، ويضبط سياسات RLS ويجهز bucket باسم `vyro-videos`.
+
+الـ bucket عام لعرض الفيديوهات عبر روابطها العامة. الرفع والحذف مقيدان بمجلد يحمل معرّف المستخدم. لا تضع أبداً `service_role` أو أي مفتاح سري داخل تطبيق الهاتف.
+
+## ملاحظات مهمة قبل النشر
+
+- عنوان Supabase ومفتاح `publishable` الموجودان في `lib/main.dart` هما إعدادا المشروع المرفوع. مفتاح publishable مخصص للاستخدام من العميل، لكن الحماية الفعلية تعتمد على RLS.
+- لا تشغّل SQL قبل التأكد من اختيار مشروع Supabase الصحيح. خذ نسخة احتياطية إذا كانت لديك بيانات فعلية.
+- لا يمكن تأكيد نجاح الاتصال أو بناء APK من داخل Klencod من هذه البيئة. يجب تنفيذ Get dependencies ثم Build APK في Klencod وفحص سجل البناء.
+- الشروط المعروضة صياغة أولية، وتحتاج مراجعة قانونية وسياسة خصوصية نهائية قبل الإطلاق العام.

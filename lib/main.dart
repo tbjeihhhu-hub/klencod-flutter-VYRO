@@ -147,6 +147,25 @@ class _AuthPageState extends State<AuthPage> {
 
   bool signup = false;
   bool loading = false;
+  bool acceptedTerms = false;
+  bool confirmedAge = false;
+
+  Future<void> resetPassword() async {
+    final e = email.text.trim().toLowerCase();
+    if (e.isEmpty) {
+      msg(context, 'اكتب بريدك الإلكتروني أولاً حتى نرسل رابط الاستعادة.');
+      return;
+    }
+    setState(() => loading = true);
+    try {
+      await auth.resetPasswordForEmail(e);
+      if (mounted) msg(context, 'إذا كان البريد مسجلاً، سيصلك رابط استعادة كلمة المرور.');
+    } catch (e) {
+      if (mounted) msg(context, 'تعذر إرسال رابط الاستعادة: $e');
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
 
   Future<void> submit() async {
     final e = email.text.trim().toLowerCase();
@@ -155,6 +174,11 @@ class _AuthPageState extends State<AuthPage> {
 
     if (e.isEmpty || p.length < 6 || (signup && u.length < 3)) {
       msg(context, 'أدخل البيانات بصورة صحيحة. كلمة المرور 6 أحرف على الأقل واسم المستخدم 3 أحرف على الأقل.');
+      return;
+    }
+
+    if (signup && (!confirmedAge || !acceptedTerms)) {
+      msg(context, 'لإنشاء الحساب، أكد أن عمرك 13 سنة أو أكثر ووافق على الشروط والأحكام.');
       return;
     }
 
@@ -248,6 +272,40 @@ class _AuthPageState extends State<AuthPage> {
               const SizedBox(height: 14),
               field(password, 'كلمة المرور', Icons.lock_outline,
                   obscure: true),
+              if (!signup)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: loading ? null : resetPassword,
+                    child: const Text('نسيت كلمة المرور؟', style: TextStyle(color: cyan)),
+                  ),
+                ),
+              if (signup) ...[
+                CheckboxListTile(
+                  value: confirmedAge,
+                  onChanged: loading ? null : (v) => setState(() => confirmedAge = v ?? false),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('أؤكد أن عمري 13 سنة أو أكثر'),
+                ),
+                CheckboxListTile(
+                  value: acceptedTerms,
+                  onChanged: loading ? null : (v) => setState(() => acceptedTerms = v ?? false),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Wrap(
+                    children: [
+                      const Text('قرأت ووافقت على '),
+                      GestureDetector(
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsPage())),
+                        child: const Text('الشروط والأحكام', style: TextStyle(color: cyan, decoration: TextDecoration.underline)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 25),
               SizedBox(
                 width: double.infinity,
@@ -720,6 +778,18 @@ class _VideoTileState extends State<VideoTile> {
         else
           const Center(child: CircularProgressIndicator(color: purple)),
 
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onDoubleTap: toggleLike,
+            onTap: () {
+              if (player == null) return;
+              setState(() {
+                player!.value.isPlaying ? player!.pause() : player!.play();
+              });
+            },
+          ),
+        ),
         Positioned(
           top: 45,
           left: 18,
@@ -817,18 +887,6 @@ class _VideoTileState extends State<VideoTile> {
           ),
         ),
 
-        Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onDoubleTap: toggleLike,
-            onTap: () {
-              if (player == null) return;
-              setState(() {
-                player!.value.isPlaying ? player!.pause() : player!.play();
-              });
-            },
-          ),
-        ),
         Positioned(
           bottom: 105,
           left: 15,
@@ -1466,6 +1524,14 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
             ),
             ListTile(
+              leading: const Icon(Icons.gavel_outlined, color: cyan),
+              title: const Text('الشروط والأحكام والخصوصية'),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const TermsPage()),
+              ),
+            ),
+            ListTile(
               leading: const Icon(Icons.info_outline, color: cyan),
               title: const Text('عن VYRO'),
               subtitle: const Text(
@@ -1492,6 +1558,48 @@ class _ProfilePageState extends State<ProfilePage> {
                 fontSize: 22, color: cyan, fontWeight: FontWeight.bold)),
         Text(title),
       ],
+    );
+  }
+}
+
+
+// الشروط والأحكام وسياسة الاستخدام
+class TermsPage extends StatelessWidget {
+  const TermsPage({super.key});
+
+  Widget section(String title, String body) => Padding(
+    padding: const EdgeInsets.only(bottom: 18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: const TextStyle(color: cyan, fontSize: 17, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 7),
+        Text(body, style: const TextStyle(height: 1.6, color: Colors.white70)),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('الشروط والأحكام')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const Text('VYRO', style: TextStyle(color: purple, fontSize: 28, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          section('1. قبول الشروط', 'باستخدامك لهذا التطبيق، فإنك توافق على جميع الشروط والأحكام المذكورة أدناه.'),
+          section('2. شروط العمر', 'يجب ألا يقل عمر المستخدم عن 13 سنة. المستخدمون دون 18 سنة يحتاجون إلى موافقة ولي الأمر. ميزات البث المباشر والهدايا، عند توفيرها، مخصصة لمن يبلغ 18 سنة أو أكثر.'),
+          section('3. المحتوى الممنوع', 'يُمنع نشر المحتوى الجنسي أو الإباحي، والعنف أو التحريض على الكراهية، والتنمر والمضايقة، والمعلومات المضللة، وانتهاك حقوق الملكية الفكرية، والترويج للمخدرات أو الأسلحة، وأي استغلال للقاصرين.'),
+          section('4. الخصوصية', 'تُستخدم بيانات الحساب والنشاط لتشغيل الخدمة وتحسينها. لا تبيع VYRO البيانات الشخصية. قد تتم معالجة البيانات بواسطة مزودي الخدمات اللازمين لتشغيل التطبيق. يمكن للمستخدم طلب حذف حسابه وبياناته عبر قنوات الدعم.'),
+          section('5. الملكية الفكرية', 'يحتفظ المستخدم بحقوق المحتوى الذي ينشئه، ويمنح VYRO ترخيصاً غير حصري لعرضه وتشغيله وتوزيعه داخل الخدمة. يجب امتلاك الحقوق اللازمة للفيديوهات والموسيقى والمؤثرات المنشورة.'),
+          section('6. المخالفات والعقوبات', 'قد تشمل الإجراءات: إنذاراً، أو إزالة المحتوى المخالف، أو تقييد الحساب مؤقتاً لمدة تتناسب مع المخالفة، أو الحظر الدائم في الحالات الجسيمة أو المتكررة.'),
+          section('7. إخلاء المسؤولية والتعديلات', 'المحتوى ينشئه المستخدمون وتقع عليهم مسؤولية قانونيته وحقوقه. تحتفظ VYRO بحق تعديل الشروط عند الحاجة، ويُعلن عن التغييرات داخل التطبيق.'),
+          section('8. التواصل', 'للاستفسارات والشكاوى يمكن التواصل مع دعم VYRO عبر وسيلة الدعم الظاهرة في الملف الشخصي.'),
+          const SizedBox(height: 12),
+          const Text('تنبيه: هذه صياغة تشغيلية أولية وليست بديلاً عن مراجعة قانونية متخصصة قبل النشر التجاري.', style: TextStyle(color: Colors.orangeAccent, height: 1.5)),
+        ],
+      ),
     );
   }
 }
